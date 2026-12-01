@@ -82,7 +82,11 @@ func TestProposalList_LightSpeakers(t *testing.T) {
 	found := false
 	for _, item := range list {
 		var id uint
-		json.Unmarshal(item["id"], &id)
+		raw := item["ID"] // gorm.Model has no json tags
+		if raw == nil {
+			raw = item["id"]
+		}
+		json.Unmarshal(raw, &id)
 		if id != p.ID {
 			continue
 		}
