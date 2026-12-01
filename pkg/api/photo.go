@@ -44,9 +44,6 @@ func validatePhoto(dataURL string) error {
 	if err != nil {
 		return errPhotoFormat
 	}
-	if len(raw) > maxPhotoBytes {
-		return errors.New("is too large (keep it under 200 KB)")
-	}
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(raw))
 	if err != nil || format != "jpeg" {
 		return errPhotoFormat
@@ -56,6 +53,9 @@ func validatePhoto(dataURL string) error {
 	}
 	if cfg.Width > maxPhotoSide || cfg.Height > maxPhotoSide {
 		return errors.New("is too big (at most 1000x1000 pixels)")
+	}
+	if len(raw) > maxPhotoBytes {
+		return errors.New("is too large (keep it under 200 KB)")
 	}
 	// The full decode catches a truncated or broken file.
 	img, _, err := image.Decode(bytes.NewReader(raw))

@@ -279,7 +279,7 @@ func makeTestPhoto(w, h int) string {
 			var px [3]uint8
 			for i := range c {
 				seed = seed*1664525 + 1013904223
-				v := c[i] + int(seed>>26) - 32
+				v := c[i] + int(seed>>28) - 8
 				if v < 0 {
 					v = 0
 				} else if v > 255 {
