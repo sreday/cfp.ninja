@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/sreday/cfp.ninja/pkg/api"
 	"github.com/sreday/cfp.ninja/pkg/config"
@@ -54,6 +55,7 @@ func SetupServer(staticHandler http.Handler) (*config.Config, http.Handler, erro
 	EnsureGameTracesTable(db, cfg.Logger)
 	EnsureGameColumns(db, cfg.Logger)
 	EnsureUserPhotoColumn(db, cfg.Logger)
+	EnsureReadOnlyProposalColumns(db, cfg.Logger)
 	ApplyGameHumans(db, cfg.Logger)
 
 	// Set Stripe API key once at startup (not per-request) to avoid data races
@@ -257,6 +259,29 @@ func EnsureStatusChangedByColumn(db *gorm.DB, logger *slog.Logger) {
 func EnsureUserPhotoColumn(db *gorm.DB, logger *slog.Logger) {
 	if err := db.Exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS photo text").Error; err != nil {
 		logger.Error("failed to add users.photo", "error", err)
+	}
+}
+
+// EnsureReadOnlyProposalColumns lets the read-only login that badger uses
+// (Snore, Snort) read the columns Snort needs to start a headshot the moment a
+// speaker confirms: the talk's title and abstract and the confirmation itself.
+// The login already has hand-granted column access to proposals; it is found
+// that way (any role other than this app's own with a column grant on
+// proposals), so no role name or password lives in code. SELECT only, on
+// these columns only. Errors are logged, not fatal.
+func EnsureReadOnlyProposalColumns(db *gorm.DB, logger *slog.Logger) {
+	var roles []string
+	if err := db.Raw(`SELECT DISTINCT grantee FROM information_schema.column_privileges
+		WHERE table_schema = current_schema() AND table_name = 'proposals' AND privilege_type = 'SELECT'
+		AND grantee NOT IN (current_user, 'PUBLIC')`).Scan(&roles).Error; err != nil {
+		logger.Error("failed to find the read-only login", "error", err)
+		return
+	}
+	for _, r := range roles {
+		q := `GRANT SELECT (id, event_id, title, abstract, status, speakers, created_at, deleted_at, attendance_confirmed, attendance_confirmed_at) ON proposals TO "` + strings.ReplaceAll(r, `"`, `""`) + `"`
+		if err := db.Exec(q).Error; err != nil {
+			logger.Error("failed to grant proposal columns to the read-only login", "error", err)
+		}
 	}
 }
 
