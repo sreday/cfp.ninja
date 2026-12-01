@@ -171,7 +171,7 @@ export function attachPhotoField(id, { onChange } = {}) {
             if (dataURLBytes(url) <= MAX_BYTES) break;
         }
         if (flat) {
-            say('This looks like a logo, drawing or avatar. Please use a real photo of yourself.');
+            say('This does not look like a photo of a person (a logo, text or drawing?). Please use a real photo of yourself.');
             return;
         }
         if (dataURLBytes(url) > MAX_BYTES) {
@@ -210,22 +210,55 @@ async function autoPlace(im) {
     return faces.map(f => f.boundingBox).sort((a, b) => b.width * b.height - a.width * a.height)[0];
 }
 
-// looksFlat: logos, emoji, identicons and flat drawings have few colours and
-// big areas of exactly the same colour; photos have grain everywhere.
+// looksFlat ("not a person"): the same cheap signs the server checks
+// (pkg/api/photo.go notAPerson). The backdrop (the colour along the border)
+// is set aside, so a plain studio or edited background is fine; what stands
+// in front of it must look like a photo of someone: enough content, many
+// colours, no big areas of exactly one colour, and in a colour picture some
+// skin-coloured pixels. Logos, text, emoji and flat drawings fail.
 function looksFlat(src) {
-    const n = 64;
+    const n = 96;
     const c = document.createElement('canvas');
     c.width = n; c.height = n;
     const x = c.getContext('2d');
     x.drawImage(src, 0, 0, n, n);
     const d = x.getImageData(0, 0, n, n).data;
-    const colours = new Set();
-    let same = 0;
-    for (let i = 0; i < d.length; i += 4) {
-        colours.add(((d[i] >> 3) << 10) | ((d[i + 1] >> 3) << 5) | (d[i + 2] >> 3));
-        if (i >= 4 && d[i] === d[i - 4] && d[i + 1] === d[i - 3] && d[i + 2] === d[i - 2]) same++;
+    const px = (i) => [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]];
+    const border = [[], [], []];
+    for (let i = 0; i < n; i++) {
+        for (const k of [i, (n - 1) * n + i, i * n, i * n + n - 1]) {
+            const p = px(k);
+            for (let ch = 0; ch < 3; ch++) border[ch].push(p[ch]);
+        }
     }
-    return colours.size < 180 || same / (n * n) > 0.6;
+    const bg = border.map(a => a.sort((u, v) => u - v)[a.length >> 1]);
+    const near = (p) => Math.abs(p[0] - bg[0]) + Math.abs(p[1] - bg[1]) + Math.abs(p[2] - bg[2]) < 36;
+    const colours = new Set(), greys = new Set();
+    let content = 0, same = 0, chroma = 0, skin = 0;
+    for (let y = 0; y < n; y++) {
+        for (let xx = 0; xx < n; xx++) {
+            const i = y * n + xx, p = px(i);
+            if (near(p)) continue;
+            content++;
+            colours.add(((p[0] >> 3) << 10) | ((p[1] >> 3) << 5) | (p[2] >> 3));
+            greys.add(Math.floor((p[0] + p[1] + p[2]) / 12));
+            if (xx > 0) {
+                const q = px(i - 1);
+                if (!near(q) && q[0] === p[0] && q[1] === p[1] && q[2] === p[2]) same++;
+            }
+            if (Math.abs(p[0] - p[1]) > 12 || Math.abs(p[1] - p[2]) > 12 || Math.abs(p[0] - p[2]) > 12) chroma++;
+            const cb = 128 - 0.168736 * p[0] - 0.331264 * p[1] + 0.5 * p[2];
+            const cr = 128 + 0.5 * p[0] - 0.418688 * p[1] - 0.081312 * p[2];
+            if (cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173) skin++;
+        }
+    }
+    if (content / (n * n) < 0.10) return true;
+    const ch = chroma / content;
+    if (colours.size < 150 || (ch > 0.10 && colours.size < 300)) return true;
+    if (same / content > 0.3) return true;
+    if (ch > 0.10 && skin / content < 0.025) return true;
+    if (ch <= 0.10 && greys.size < 24) return true;
+    return false;
 }
 
 function dataURLBytes(url) {

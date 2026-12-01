@@ -261,10 +261,33 @@ func (s Speaker) MarshalJSON() ([]byte, error) {
 var testPhoto = makeTestPhoto(400, 400)
 
 func makeTestPhoto(w, h int) string {
+	// A made-up portrait: grainy background, a skin-coloured oval, a dark
+	// shirt (the server refuses pictures that don't look like a person).
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	seed := uint32(7)
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
-			img.Set(x, y, color.RGBA{uint8(x), uint8(y), uint8(x ^ y), 255})
+			fx, fy := float64(x)/float64(w), float64(y)/float64(h)
+			c := [3]int{60 + int(fx*120), 90 + int(fy*90), 150 - int(fx*60)}
+			if d := (fx-0.5)*(fx-0.5)/0.0324 + (fy-0.38)*(fy-0.38)/0.0576; d <= 1 {
+				k := 1.15 - 0.35*d // light on the middle of the face
+				c = [3]int{int(205 * k), int(150 * k), int(120 * k)}
+			} else if fy > 0.7 {
+				k := 0.7 + 0.6*fx
+				c = [3]int{int(40 * k), int(46 * k), int(70 * k)}
+			}
+			var px [3]uint8
+			for i := range c {
+				seed = seed*1664525 + 1013904223
+				v := c[i] + int(seed>>26) - 32
+				if v < 0 {
+					v = 0
+				} else if v > 255 {
+					v = 255
+				}
+				px[i] = uint8(v)
+			}
+			img.Set(x, y, color.RGBA{px[0], px[1], px[2], 255})
 		}
 	}
 	var buf bytes.Buffer
