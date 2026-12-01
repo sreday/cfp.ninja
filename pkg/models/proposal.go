@@ -58,6 +58,12 @@ type Speaker struct {
 	Company  string `json:"company,omitempty"`   // Required: current employer
 	Primary  bool   `json:"primary"`             // Is this the primary/submitting speaker?
 	Timezone string `json:"timezone,omitempty"`  // IANA timezone frozen at submission (primary speaker only)
+	// Photo is the speaker's picture as a small JPEG data URL
+	// ("data:image/jpeg;base64,..."), at most 1000x1000. Required on every
+	// proposal submitted since 2026-11-30; older proposals have none. List
+	// responses carry HasPhoto instead (see api.lightSpeakers).
+	Photo    string `json:"photo,omitempty"`
+	HasPhoto bool   `json:"has_photo,omitempty"`
 }
 
 type Proposal struct {

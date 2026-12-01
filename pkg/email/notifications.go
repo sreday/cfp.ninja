@@ -2,6 +2,7 @@ package email
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -45,6 +46,34 @@ type attendanceConfirmedData struct {
 	ProposalAbstract string
 	EventName        string
 	DashboardURL     string
+	// CoSpeakers: everyone on the talk besides the primary speaker.
+	CoSpeakers []coSpeaker
+}
+
+// coSpeaker is a co-speaker block of the attendance confirmation email.
+type coSpeaker struct {
+	Name, Email, Company, LinkedIn, Bio string
+}
+
+// photoAttachment turns a speaker's photo (a JPEG data URL) into an
+// attachment named "<Speaker Name>.jpg", as the fast-track form names its
+// photos, so whoever adds speakers to a website reads both the same way.
+func photoAttachment(s models.Speaker) (Attachment, bool) {
+	const prefix = "data:image/jpeg;base64,"
+	if !strings.HasPrefix(s.Photo, prefix) || strings.TrimSpace(s.Name) == "" {
+		return Attachment{}, false
+	}
+	raw, err := base64.StdEncoding.DecodeString(s.Photo[len(prefix):])
+	if err != nil || len(raw) == 0 {
+		return Attachment{}, false
+	}
+	name := strings.Map(func(r rune) rune {
+		if strings.ContainsRune(`/\:*?"<>|`, r) || r < 32 {
+			return -1
+		}
+		return r
+	}, strings.TrimSpace(s.Name))
+	return Attachment{Filename: name + ".jpg", Content: raw}, true
 }
 
 // EventActivity holds weekly digest counts for a single event.
@@ -195,19 +224,34 @@ func SendAttendanceConfirmedNotification(ncfg *NotifyConfig, proposal *models.Pr
 	}
 	speakerName := "A speaker"
 	var speakerEmail, speakerCompany, speakerLinkedIn, speakerBio string
+	var cos []coSpeaker
+	var attachments []Attachment
 	if len(speakers) > 0 {
-		primary := speakers[0]
-		for _, s := range speakers {
+		pi := 0
+		for i, s := range speakers {
 			if s.Primary {
-				primary = s
+				pi = i
 				break
 			}
 		}
-		speakerName = primary.Name
+		primary := speakers[pi]
 		speakerEmail = primary.Email
 		speakerCompany = primary.Company
 		speakerLinkedIn = primary.LinkedIn
 		speakerBio = primary.Bio
+		// Primary first, then the co-speakers in their order: "A & B".
+		ordered := append([]models.Speaker{primary}, append(append([]models.Speaker{}, speakers[:pi]...), speakers[pi+1:]...)...)
+		var names []string
+		for i, s := range ordered {
+			names = append(names, s.Name)
+			if i > 0 {
+				cos = append(cos, coSpeaker{Name: s.Name, Email: s.Email, Company: s.Company, LinkedIn: s.LinkedIn, Bio: s.Bio})
+			}
+			if a, ok := photoAttachment(s); ok {
+				attachments = append(attachments, a)
+			}
+		}
+		speakerName = strings.Join(names, " & ")
 	}
 
 	to, cc, recipientName := organiserRecipients(event)
@@ -226,6 +270,7 @@ func SendAttendanceConfirmedNotification(ncfg *NotifyConfig, proposal *models.Pr
 		ProposalAbstract: proposal.Abstract,
 		EventName:        event.Name,
 		DashboardURL:     fmt.Sprintf("%s/dashboard/events/%d", ncfg.BaseURL, event.ID),
+		CoSpeakers:       cos,
 	}
 
 	html, text, err := Render("attendance_confirmed", data)
@@ -234,13 +279,14 @@ func SendAttendanceConfirmedNotification(ncfg *NotifyConfig, proposal *models.Pr
 	}
 
 	msg := &Message{
-		To:      to,
-		Cc:      cc,
-		From:    ncfg.From,
-		ReplyTo: event.ContactEmail,
-		Subject: sanitizeSubject(fmt.Sprintf("Confirmed - %s - %s", speakerName, event.Name)),
-		HTML:    html,
-		Text:    text,
+		To:          to,
+		Cc:          cc,
+		From:        ncfg.From,
+		ReplyTo:     event.ContactEmail,
+		Subject:     sanitizeSubject(fmt.Sprintf("Confirmed - %s - %s", speakerName, event.Name)),
+		HTML:        html,
+		Text:        text,
+		Attachments: attachments,
 	}
 
 	if err := ncfg.Sender.Send(context.Background(), msg); err != nil {

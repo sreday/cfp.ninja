@@ -19,6 +19,14 @@ type Message struct {
 	HTML    string
 	Text    string
 	Headers map[string]string
+	// Attachments: small files sent with the mail (the speakers' photos).
+	Attachments []Attachment
+}
+
+// Attachment is one file attached to a Message.
+type Attachment struct {
+	Filename string
+	Content  []byte
 }
 
 // Sender sends email messages.
@@ -56,6 +64,9 @@ func (s *ResendSender) Send(ctx context.Context, msg *Message) error {
 	if len(msg.Headers) > 0 {
 		params.Headers = msg.Headers
 	}
+	for _, a := range msg.Attachments {
+		params.Attachments = append(params.Attachments, &resend.Attachment{Filename: a.Filename, Content: a.Content})
+	}
 
 	_, err := s.client.Emails.SendWithContext(ctx, params)
 	if err != nil {
@@ -75,6 +86,7 @@ func (s *NoopSender) Send(_ context.Context, msg *Message) error {
 		"cc", msg.Cc,
 		"bcc", msg.Bcc,
 		"subject", msg.Subject,
+		"attachments", len(msg.Attachments),
 	)
 	return nil
 }

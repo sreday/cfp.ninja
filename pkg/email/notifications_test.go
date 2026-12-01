@@ -1,10 +1,15 @@
 package email
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"image"
+	"image/jpeg"
 	"log/slog"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 
@@ -474,5 +479,63 @@ func TestSendProposalStatusNotification_NeverCopiesOrganisers(t *testing.T) {
 		if !equalStrings(msg.To, []string{"alice@example.com"}) || !equalStrings(msg.Cc, []string{"bob@example.com"}) {
 			t.Errorf("%s: To=%v Cc=%v, want the speakers only", status, msg.To, msg.Cc)
 		}
+	}
+}
+
+// A duo with photos: both speakers in the subject and the body, one
+// "<Name>.jpg" attachment each (the fast-track form's naming).
+func TestSendAttendanceConfirmedNotification_DuoPhotos(t *testing.T) {
+	mock := &mockSender{}
+	ncfg := newTestNotifyConfig(mock)
+
+	img := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, nil); err != nil {
+		t.Fatal(err)
+	}
+	photo := "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
+
+	proposal := &models.Proposal{
+		Title: "My Talk",
+		Speakers: makeSpeakersJSON([]models.Speaker{
+			{Name: "Bea Two", Email: "b@example.com", Company: "Initech", Photo: photo},
+			{Name: "Ada One", Email: "a@example.com", Primary: true, Photo: photo},
+		}),
+	}
+	event := &models.Event{Name: "SREday", Organizers: []models.User{{Email: "org1@example.com", Name: "Org One"}}}
+
+	if err := SendAttendanceConfirmedNotification(ncfg, proposal, event); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	msgs := mock.Messages()
+	if len(msgs) != 1 {
+		t.Fatalf("expected 1 message, got %d", len(msgs))
+	}
+	msg := msgs[0]
+	if msg.Subject != "Confirmed - Ada One & Bea Two - SREday" {
+		t.Errorf("Subject = %q", msg.Subject)
+	}
+	if !strings.Contains(msg.Text, "Co-speaker") || !strings.Contains(msg.Text, "Initech") {
+		t.Errorf("text misses the co-speaker block:\n%s", msg.Text)
+	}
+	if len(msg.Attachments) != 2 || msg.Attachments[0].Filename != "Ada One.jpg" || msg.Attachments[1].Filename != "Bea Two.jpg" {
+		t.Errorf("attachments = %+v", msg.Attachments)
+	}
+	if !bytes.Equal(msg.Attachments[0].Content, buf.Bytes()) {
+		t.Error("attachment content differs from the photo")
+	}
+}
+
+// Proposals from before the photo rule have no photos: no attachments.
+func TestSendAttendanceConfirmedNotification_NoPhoto(t *testing.T) {
+	mock := &mockSender{}
+	ncfg := newTestNotifyConfig(mock)
+	proposal := &models.Proposal{Title: "Old Talk", Speakers: makeSpeakersJSON([]models.Speaker{{Name: "Old One", Email: "o@example.com", Primary: true}})}
+	event := &models.Event{Name: "SREday", Organizers: []models.User{{Email: "org1@example.com"}}}
+	if err := SendAttendanceConfirmedNotification(ncfg, proposal, event); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(mock.Messages()[0].Attachments); n != 0 {
+		t.Errorf("attachments = %d, want 0", n)
 	}
 }

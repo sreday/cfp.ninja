@@ -11,7 +11,14 @@ LinkedIn: {{.SpeakerLinkedIn}}
 Talk Title: {{.ProposalTitle}}
 Talk Abstract: {{.ProposalAbstract}}
 Bio: {{.SpeakerBio}}
-
+{{range .CoSpeakers}}
+Co-speaker
+Name: {{.Name}}
+Email: {{.Email}}
+Organization: {{.Company}}
+LinkedIn: {{.LinkedIn}}
+Bio: {{.Bio}}
+{{end}}
 You can view the proposal details on your organiser dashboard:
 {{.DashboardURL}}
 

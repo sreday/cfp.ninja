@@ -111,6 +111,7 @@ func TestRenderAttendanceConfirmed(t *testing.T) {
 		ProposalAbstract string
 		EventName        string
 		DashboardURL     string
+		CoSpeakers       []coSpeaker
 	}{
 		OrganizerName:    "Bob Organizer",
 		SpeakerName:      "Jane Speaker",

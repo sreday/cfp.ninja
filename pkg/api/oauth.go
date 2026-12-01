@@ -604,7 +604,7 @@ func GetMeHandler(cfg *config.Config) http.HandlerFunc {
 			return
 		}
 
-		encodeResponse(w, r, map[string]interface{}{
+		me := map[string]interface{}{
 			"id":                user.ID,
 			"email":             user.Email,
 			"name":              user.Name,
@@ -615,7 +615,19 @@ func GetMeHandler(cfg *config.Config) http.HandlerFunc {
 			"company":           user.Company,
 			"linkedin":          user.LinkedIn,
 			"timezone":          user.Timezone,
-		})
+		}
+		// The profile photo (~100 KB) only when asked for: /auth/me?photo=1
+		// (the profile form and the submit form). Every other page load
+		// stays light.
+		if r.URL.Query().Get("photo") == "1" {
+			photo, err := models.UserPhoto(cfg.DB, user.ID)
+			if err != nil {
+				cfg.Logger.Error("failed to load profile photo", "user_id", user.ID, "error", err)
+			}
+			me["photo"] = photo
+			me["has_photo"] = photo != ""
+		}
+		encodeResponse(w, r, me)
 	}
 }
 

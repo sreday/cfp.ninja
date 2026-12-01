@@ -24,7 +24,7 @@ func UpdateProfileHandler(cfg *config.Config) http.HandlerFunc {
 			return
 		}
 
-		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+		r.Body = http.MaxBytesReader(w, r.Body, maxProposalBody)
 		defer r.Body.Close()
 
 		var body struct {
@@ -33,6 +33,8 @@ func UpdateProfileHandler(cfg *config.Config) http.HandlerFunc {
 			Company  string `json:"company"`
 			LinkedIn string `json:"linkedin"`
 			Timezone string `json:"timezone"`
+			// Photo: nil = leave as it is, "" = remove, else a JPEG data URL.
+			Photo *string `json:"photo"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			encodeError(w, "Invalid request body", http.StatusBadRequest)
@@ -59,6 +61,12 @@ func UpdateProfileHandler(cfg *config.Config) http.HandlerFunc {
 			encodeError(w, "Invalid LinkedIn URL. Expected format: https://linkedin.com/in/username", http.StatusBadRequest)
 			return
 		}
+		if body.Photo != nil && *body.Photo != "" {
+			if err := validatePhoto(*body.Photo); err != nil {
+				encodeError(w, "The photo "+err.Error(), http.StatusBadRequest)
+				return
+			}
+		}
 		if !models.IsValidTimezone(body.Timezone) {
 			encodeError(w, "Invalid timezone. Use an IANA name like 'Europe/London'.", http.StatusBadRequest)
 			return
@@ -75,6 +83,14 @@ func UpdateProfileHandler(cfg *config.Config) http.HandlerFunc {
 			cfg.Logger.Error("failed to update profile", "user_id", user.ID, "error", err)
 			encodeError(w, "Failed to update profile", http.StatusInternalServerError)
 			return
+		}
+
+		if body.Photo != nil {
+			if err := models.SetUserPhoto(cfg.DB, user.ID, *body.Photo); err != nil {
+				cfg.Logger.Error("failed to update profile photo", "user_id", user.ID, "error", err)
+				encodeError(w, "Failed to update profile", http.StatusInternalServerError)
+				return
+			}
 		}
 
 		// Re-fetch to return canonical state
@@ -98,6 +114,7 @@ func UpdateProfileHandler(cfg *config.Config) http.HandlerFunc {
 			"company":           updated.Company,
 			"linkedin":          updated.LinkedIn,
 			"timezone":          updated.Timezone,
+			"has_photo":         models.HasUserPhoto(cfg.DB, updated.ID),
 		})
 	}
 }

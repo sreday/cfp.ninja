@@ -53,6 +53,7 @@ func SetupServer(staticHandler http.Handler) (*config.Config, http.Handler, erro
 	EnsureGameScoresTable(db, cfg.Logger)
 	EnsureGameTracesTable(db, cfg.Logger)
 	EnsureGameColumns(db, cfg.Logger)
+	EnsureUserPhotoColumn(db, cfg.Logger)
 	ApplyGameHumans(db, cfg.Logger)
 
 	// Set Stripe API key once at startup (not per-request) to avoid data races
@@ -246,6 +247,16 @@ func EnsureStatusChangedByColumn(db *gorm.DB, logger *slog.Logger) {
 		if err := m.CreateIndex(&models.Proposal{}, "StatusChangedByID"); err != nil {
 			logger.Error("failed to index proposals.status_changed_by_id", "error", err)
 		}
+	}
+}
+
+// EnsureUserPhotoColumn adds users.photo (the speaker's default photo, a JPEG
+// data URL) when it is missing. Additive only, one nullable column; errors are
+// logged, not fatal. The column is not on the GORM model's normal loads (see
+// models.User.Photo).
+func EnsureUserPhotoColumn(db *gorm.DB, logger *slog.Logger) {
+	if err := db.Exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS photo text").Error; err != nil {
+		logger.Error("failed to add users.photo", "error", err)
 	}
 }
 

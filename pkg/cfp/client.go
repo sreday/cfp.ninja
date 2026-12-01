@@ -318,6 +318,9 @@ type Speaker struct {
 	Company  string `json:"company" yaml:"company"`
 	Primary  bool   `json:"primary" yaml:"primary"`
 	Timezone string `json:"timezone,omitempty" yaml:"timezone,omitempty"`
+	// Photo: in a template, a path to a JPEG/PNG; LoadPhoto turns it into
+	// the JPEG data URL that is submitted.
+	Photo string `json:"photo,omitempty" yaml:"photo,omitempty"`
 }
 
 // ProposalSubmission represents a proposal to submit

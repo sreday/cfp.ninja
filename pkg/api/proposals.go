@@ -123,7 +123,7 @@ func CreateProposalHandler(cfg *config.Config) http.HandlerFunc {
 			return
 		}
 
-		r.Body = http.MaxBytesReader(w, r.Body, 1<<20) // 1MB
+		r.Body = http.MaxBytesReader(w, r.Body, maxProposalBody) // photos included
 		defer r.Body.Close()
 
 		var proposal models.Proposal
@@ -221,6 +221,22 @@ func CreateProposalHandler(cfg *config.Config) http.HandlerFunc {
 				encodeError(w, "Speaker "+speakerNum+": invalid timezone. Use an IANA name like 'Europe/London'.", http.StatusBadRequest)
 				return
 			}
+			// Every speaker needs a photo (since 2026-11-30, every event).
+			if speaker.Photo == "" {
+				encodeError(w, "Speaker "+speakerNum+": every speaker needs a photo", http.StatusBadRequest)
+				return
+			}
+			if err := validatePhoto(speaker.Photo); err != nil {
+				encodeError(w, "Speaker "+speakerNum+": the photo "+err.Error(), http.StatusBadRequest)
+				return
+			}
+		}
+		for i := range speakers {
+			speakers[i].HasPhoto = false
+		}
+		if err := proposal.SetSpeakers(speakers); err != nil {
+			encodeError(w, "Invalid speakers data", http.StatusBadRequest)
+			return
 		}
 
 		// Require at least one speaker email matches the authenticated user
@@ -424,7 +440,7 @@ func UpdateProposalHandler(cfg *config.Config) http.HandlerFunc {
 			return
 		}
 
-		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+		r.Body = http.MaxBytesReader(w, r.Body, maxProposalBody) // photos included
 		defer r.Body.Close()
 
 		var updates map[string]interface{}
@@ -466,6 +482,27 @@ func UpdateProposalHandler(cfg *config.Config) http.HandlerFunc {
 				encodeError(w, "Invalid speakers format", http.StatusBadRequest)
 				return
 			}
+			// Photos: an edit that leaves a photo out keeps the stored one.
+			// Proposals made before the photo rule (no photos at all) are
+			// never asked for one: not retroactive.
+			old, _ := proposal.GetSpeakers()
+			keepPhotos(speakers, old)
+			photoRule := anyPhoto(old)
+			for i, speaker := range speakers {
+				speakerNum := strconv.Itoa(i + 1)
+				if speaker.Photo == "" {
+					if photoRule {
+						encodeError(w, "Speaker "+speakerNum+": every speaker needs a photo", http.StatusBadRequest)
+						return
+					}
+					continue
+				}
+				if err := validatePhoto(speaker.Photo); err != nil {
+					encodeError(w, "Speaker "+speakerNum+": the photo "+err.Error(), http.StatusBadRequest)
+					return
+				}
+			}
+			updates["speakers"] = speakers
 			if len(speakers) == 0 {
 				encodeError(w, "At least one speaker is required", http.StatusBadRequest)
 				return

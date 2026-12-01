@@ -44,6 +44,7 @@ type SpeakerTemplate struct {
 	Company  string `yaml:"company"`
 	Primary  bool   `yaml:"primary"`
 	Timezone string `yaml:"timezone,omitempty"`
+	Photo    string `yaml:"photo,omitempty"`
 }
 
 // GenerateTemplate creates a YAML template for proposal submission
@@ -105,6 +106,7 @@ func GenerateTemplate(event *Event) string {
 	sb.WriteString("    job_title: \"\"     # Required\n")
 	sb.WriteString("    company: \"\"       # Required\n")
 	sb.WriteString("    linkedin: \"\"      # Required (full URL: https://linkedin.com/in/username)\n")
+	sb.WriteString("    photo: \"\"         # Required: path to a photo of you (JPEG or PNG), face and shoulders\n")
 	sb.WriteString("    primary: true\n")
 	// Always ask for the primary speaker's timezone at in-person events, even
 	// before the organizer has set the event's own: the review filter needs it.
@@ -241,6 +243,9 @@ func ParseTemplate(content string) (*ProposalSubmission, error) {
 			}
 			if v, ok := speakerMap["timezone"].(string); ok {
 				speaker.Timezone = strings.TrimSpace(v)
+			}
+			if v, ok := speakerMap["photo"].(string); ok {
+				speaker.Photo = strings.TrimSpace(v)
 			}
 			if !isValidIANA(speaker.Timezone) {
 				return nil, fmt.Errorf("speaker %d: invalid timezone %q (use an IANA name like 'Europe/London')", i+1, speaker.Timezone)

@@ -1903,3 +1903,11 @@ button.game-notch-gh:hover, .game-notch-home:hover { background: var(--border-li
 .fg-potato .fg-play, .fg-potato .fg-stamina, .fg-potato .fg-stamina b, .fg-potato .fg-post-ring, .fg-potato .fg-waves, .fg-potato .fg-shore { animation: none !important; }
 .fg-potato .fg-pill.fg-low, .fg-potato .fg-stamina, .fg-potato .fg-grade { box-shadow: none !important; }
 .fg-stage .fg-potato-pill[aria-pressed="true"] { border-color: #98b74b; color: #b6d36a; }
+
+/* Speaker photo field (static/js/photo.js): a square crop frame, never round. */
+.speaker-photo-thumb { width: 96px; height: 96px; object-fit: cover; flex: none; background: var(--bs-secondary-bg); }
+.speaker-photo-frame { width: 300px; height: 300px; position: relative; max-width: 100%; cursor: grab; touch-action: none; border-radius: 6px; overflow: hidden; }
+.speaker-photo-frame:active { cursor: grabbing; }
+.speaker-photo-frame canvas { display: block; }
+.speaker-photo-guide { position: absolute; left: 30%; top: 12%; width: 40%; height: 46%; border: 2px dashed rgba(255,255,255,.7); border-radius: 50% 50% 45% 45%; pointer-events: none; }
+.speaker-photo-zoom { max-width: 300px; }

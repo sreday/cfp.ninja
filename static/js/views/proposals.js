@@ -374,15 +374,18 @@ function renderProposalModal(proposal) {
             <div class="mb-4">
                 ${anonymousMode ? `
                     <p class="text-muted"><em>Speaker details hidden in anonymous review mode.</em></p>
-                ` : speakers.map(s => `
+                ` : speakers.map((s, si) => `
                     <div class="card mb-2">
-                        <div class="card-body py-2">
+                        <div class="card-body py-2 d-flex gap-3">
+                            ${s.has_photo || s.photo ? `<img class="speaker-photo-thumb rounded" data-speaker-photo="${si}" alt="" ${s.photo ? `src="${escapeHtml(s.photo)}"` : ''}>` : ''}
+                            <div>
                             <strong>${escapeHtml(s.name)}</strong>
                             <span class="text-muted">&lt;${escapeHtml(s.email)}&gt;</span>
                             ${s.job_title ? `<span class="text-muted ms-2">${escapeHtml(s.job_title)}</span>` : ''}
                             ${s.company ? `<span class="text-muted ms-2">at ${escapeHtml(s.company)}</span>` : ''}
                             ${s.bio ? `<p class="small text-muted mb-0 mt-1">${escapeHtml(s.bio)}</p>` : ''}
                             ${s.linkedin ? `<a href="${sanitizeUrl(s.linkedin)}" target="_blank" rel="noopener" class="small d-block mt-1">LinkedIn Profile</a>` : ''}
+                            </div>
                         </div>
                     </div>
                 `).join('')}
@@ -592,6 +595,16 @@ function attachHandlers(event, allProposals) {
         currentProposal = proposal;
         modalContent.innerHTML = renderProposalModal(proposal);
         openModal();
+
+        // Lists carry has_photo, not the photos: fetch this proposal's photos.
+        if ((proposal.speakers || []).some(s => s.has_photo)) {
+            API.getProposal(proposalId).then(full => {
+                (full.speakers || []).forEach((s, i) => {
+                    const img = modalContent.querySelector(`[data-speaker-photo="${i}"]`);
+                    if (img && s.photo && s.photo.startsWith('data:image/jpeg;base64,')) img.src = s.photo;
+                });
+            }).catch(() => {});
+        }
     });
 
     function openModal() {

@@ -2,7 +2,11 @@ package integration
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
+	"image"
+	"image/color"
+	"image/jpeg"
 	"io"
 	"net/http"
 	"testing"
@@ -237,6 +241,37 @@ type Speaker struct {
 	LinkedIn string `json:"linkedin,omitempty"`
 	Company  string `json:"company,omitempty"`
 	Primary  bool   `json:"primary,omitempty"`
+	// Photo: a JPEG data URL. Every new proposal needs one per speaker
+	// (since 2026-11-30), so an empty Photo is sent as testPhoto unless
+	// NoPhoto is set.
+	Photo   string `json:"photo,omitempty"`
+	NoPhoto bool   `json:"-"`
+}
+
+// MarshalJSON fills in the test photo (see Speaker.Photo).
+func (s Speaker) MarshalJSON() ([]byte, error) {
+	type plain Speaker
+	if s.Photo == "" && !s.NoPhoto {
+		s.Photo = testPhoto
+	}
+	return json.Marshal(plain(s))
+}
+
+// testPhoto is a valid speaker photo: a 400x400 JPEG data URL.
+var testPhoto = makeTestPhoto(400, 400)
+
+func makeTestPhoto(w, h int) string {
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			img.Set(x, y, color.RGBA{uint8(x), uint8(y), uint8(x ^ y), 255})
+		}
+	}
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: 80}); err != nil {
+		panic(err)
+	}
+	return "data:image/jpeg;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
 }
 
 // OrganizerInput represents the input for adding an organizer

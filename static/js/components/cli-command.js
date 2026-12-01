@@ -179,6 +179,7 @@ function proposalDataToYaml(proposalData, customQuestions = []) {
             if (speaker.job_title) lines.push(`    job_title: ${formatValue(speaker.job_title)}`);
             if (speaker.company) lines.push(`    company: ${formatValue(speaker.company)}`);
             if (speaker.linkedin) lines.push(`    linkedin: ${formatValue(speaker.linkedin)}`);
+            lines.push(`    photo: ""  # path to a photo (JPEG or PNG), face and shoulders`);
             lines.push(`    primary: ${idx === 0 ? 'true' : 'false'}`);
         });
     }

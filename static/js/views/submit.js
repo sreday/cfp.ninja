@@ -12,6 +12,10 @@ import {
 } from '../utils.js';
 import { renderCliCommand, attachCliCommandHandlers, buildSubmitYamlCommand, updateCliCommand } from '../components/cli-command.js';
 import { listTimezones, detectBrowserTimezone, bucket as tzBucket, diffHours, TZ_BUCKETS } from '../timezone.js';
+import { renderPhotoField, attachPhotoField, getPhotoValue } from '../photo.js';
+
+// The signed-in user's profile with its photo, for the primary speaker.
+let profileMe = null;
 
 export async function SubmitProposalView({ slug }) {
     const main = document.getElementById('main-content');
@@ -21,12 +25,17 @@ export async function SubmitProposalView({ slug }) {
         const [event, dashboardData, me, savedTalks] = await Promise.all([
             API.getEventBySlug(slug),
             API.getMyDashboard().catch(() => null),
-            API.getMe().catch(() => null),
+            API.getMe({ photo: true }).catch(() => null),
             API.listMyTalks().catch(() => []),
         ]);
 
-        // Refresh cached user so renderSpeakerForm sees fresh defaults
-        if (me) Auth.setUser(me);
+        // Refresh cached user so renderSpeakerForm sees fresh defaults. The
+        // profile photo prefills the primary speaker but is never cached.
+        if (me) {
+            const { photo, ...rest } = me;
+            profileMe = { ...rest, photo: photo || '' };
+            Auth.setUser(rest);
+        }
 
         // Count how many proposals the user has submitted to this event
         const eventId = event.ID || event.id;
@@ -180,7 +189,7 @@ function renderSubmitForm(container, event, myProposalCount, maxProposals, saved
                         </div>
                         <div class="card-body">
                             <div id="speakers-container">
-                                ${renderSpeakerForm(0, user, event)}
+                                ${renderSpeakerForm(0, user, event, profileMe?.photo || '')}
                             </div>
                         </div>
                     </div>
@@ -371,7 +380,7 @@ export function attachLinkedInBlurCheck(container) {
     });
 }
 
-export function renderSpeakerForm(index, user = null, event = null) {
+export function renderSpeakerForm(index, user = null, event = null, photo = '', photoRequired = true) {
     const isFirst = index === 0;
     // Only the primary speaker (index 0) prefills from the signed-in user's
     // saved defaults; co-speakers always start blank.
@@ -433,6 +442,8 @@ export function renderSpeakerForm(index, user = null, event = null) {
                 <input type="url" class="form-control" name="speaker_linkedin_${index}" placeholder="https://linkedin.com/in/username" value="${escapeHtml(prefill.linkedin || '')}" required>
                 <div class="form-text">Full LinkedIn profile URL is required for all speakers.</div>
             </div>
+
+            ${renderPhotoField(`speaker-photo-${index}`, photo, { label: isFirst ? 'Photo' : 'Photo (they agreed to share it)', required: photoRequired })}
 
             ${showTimezone ? `
                 <div class="mb-3">
@@ -537,6 +548,21 @@ function attachFormHandlers(eventId, event, customQuestions) {
     const addSpeakerBtn = document.getElementById('add-speaker');
     let speakerCount = 1;
 
+    // The primary speaker's photo: when the profile has none yet, the first
+    // photo picked here is saved to the profile too, for the next talk.
+    attachPhotoField('speaker-photo-0', {
+        onChange: async (photo) => {
+            if (!profileMe || profileMe.photo) return;
+            try {
+                await API.updateMyProfile({
+                    bio: profileMe.bio || '', job_title: profileMe.job_title || '', company: profileMe.company || '',
+                    linkedin: profileMe.linkedin || '', timezone: profileMe.timezone || '', photo,
+                });
+                profileMe.photo = photo;
+            } catch { /* the talk still carries it; the profile can be set later */ }
+        },
+    });
+
     // Function to collect current form data and update CLI command
     const updateCliPreview = () => {
         const formData = new FormData(form);
@@ -626,6 +652,7 @@ function attachFormHandlers(eventId, event, customQuestions) {
         }
         const html = renderSpeakerForm(speakerCount);
         speakersContainer.insertAdjacentHTML('beforeend', html);
+        attachPhotoField(`speaker-photo-${speakerCount}`);
         speakerCount++;
         if (currentCount + 1 >= 3) {
             addSpeakerBtn.disabled = true;
@@ -663,9 +690,18 @@ function attachFormHandlers(eventId, event, customQuestions) {
                 job_title: formData.get(`speaker_job_title_${idx}`) || '',
                 company: formData.get(`speaker_company_${idx}`) || '',
                 linkedin: formData.get(`speaker_linkedin_${idx}`) || '',
-                timezone: formData.get(`speaker_timezone_${idx}`) || ''
+                timezone: formData.get(`speaker_timezone_${idx}`) || '',
+                photo: getPhotoValue(`speaker-photo-${idx}`)
             });
         });
+
+        // Every speaker needs a photo (since 2026-11-30).
+        const missing = speakers.findIndex(s => !s.photo);
+        if (missing >= 0) {
+            toast.error(`Speaker ${missing + 1}: every speaker needs a photo.`);
+            speakerForms[missing].querySelector('[data-photo-input]')?.focus();
+            return;
+        }
 
         // Collect custom answers
         const customAnswers = {};

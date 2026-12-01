@@ -17,6 +17,7 @@ import {
 } from '../utils.js';
 import { renderCliCommand, attachCliCommandHandlers, buildCreateCommand, buildSubmitCommand } from '../components/cli-command.js';
 import { listTimezones, detectBrowserTimezone } from '../timezone.js';
+import { renderPhotoField, attachPhotoField, getPhotoValue } from '../photo.js';
 
 export async function DashboardView() {
     const main = document.getElementById('main-content');
@@ -26,7 +27,7 @@ export async function DashboardView() {
         // Fetch user's events, proposals, profile, and saved talks in parallel
         const [dashboardData, me, talks] = await Promise.all([
             API.getMyDashboard(),
-            API.getMe().catch(() => null),
+            API.getMe({ photo: true }).catch(() => null),
             API.listMyTalks().catch(() => []),
         ]);
 
@@ -796,6 +797,7 @@ function renderDefaultsTab(me) {
                     <input type="email" class="form-control" value="${escapeHtml(me.email || '')}" disabled>
                 </div>
             </div>
+            ${renderPhotoField('defaults-photo', me.photo || '', { label: 'Photo', required: false })}
             <div class="mb-3">
                 <label class="form-label" for="defaults-bio">Bio</label>
                 <textarea class="form-control" id="defaults-bio" name="bio" rows="3" maxlength="2000">${escapeHtml(me.bio || '')}</textarea>
@@ -837,6 +839,7 @@ function renderDefaultsTab(me) {
 function attachDefaultsHandlers(me) {
     const form = document.getElementById('defaults-form');
     if (!form) return;
+    attachPhotoField('defaults-photo');
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const submitBtn = form.querySelector('button[type="submit"]');
@@ -847,13 +850,19 @@ function attachDefaultsHandlers(me) {
             linkedin: form.querySelector('#defaults-linkedin').value.trim(),
             timezone: form.querySelector('#defaults-timezone').value,
         };
+        // Send the photo only when it changed (it is ~100 KB).
+        const photo = getPhotoValue('defaults-photo');
+        if (photo !== (me.photo || '')) data.photo = photo;
         try {
             submitBtn.disabled = true;
             submitBtn.textContent = 'Saving...';
             const updated = await API.updateMyProfile(data);
+            if ('photo' in data) me.photo = data.photo;
             // Refresh cached user so submit-form prefill picks up new values immediately.
+            // The photo itself is never cached (submit fetches it fresh).
             const cached = Auth.getUser() || {};
-            Auth.setUser({ ...cached, ...updated });
+            const { photo: _p, ...rest } = cached;
+            Auth.setUser({ ...rest, ...updated });
             toast.success('Defaults saved.');
         } catch (error) {
             toast.error(error.message || 'Failed to save defaults.');

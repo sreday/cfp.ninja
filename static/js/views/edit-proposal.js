@@ -10,6 +10,7 @@ import {
     EXPERIENCE_LEVELS
 } from '../utils.js';
 import { renderSpeakerForm, renderCustomQuestion, attachLinkedInBlurCheck } from './submit.js';
+import { attachPhotoField, getPhotoValue } from '../photo.js';
 
 export async function EditProposalView({ id }) {
     const main = document.getElementById('main-content');
@@ -62,6 +63,10 @@ function renderEditForm(container, proposal, event) {
             console.error('Error parsing speakers data:', e);
         }
     }
+
+    // Talks submitted since 2026-11-30 carry photos and keep needing them;
+    // older talks never had one and are not asked for one.
+    const photoRule = speakers.some(s => s && s.photo);
 
     // Parse existing custom answers
     let customAnswers = {};
@@ -152,7 +157,7 @@ function renderEditForm(container, proposal, event) {
                         </div>
                         <div class="card-body">
                             <div id="speakers-container">
-                                ${speakers.map((_, i) => renderSpeakerForm(i)).join('')}
+                                ${speakers.map((s, i) => renderSpeakerForm(i, null, null, s.photo || '', photoRule)).join('')}
                             </div>
                         </div>
                     </div>
@@ -228,11 +233,13 @@ function renderEditForm(container, proposal, event) {
         }
     });
 
+    speakers.forEach((_, i) => attachPhotoField(`speaker-photo-${i}`));
+
     // Attach form handlers
-    attachEditFormHandlers(proposalId, speakers.length, customQuestions);
+    attachEditFormHandlers(proposalId, speakers.length, customQuestions, photoRule);
 }
 
-function attachEditFormHandlers(proposalId, initialSpeakerCount, customQuestions) {
+function attachEditFormHandlers(proposalId, initialSpeakerCount, customQuestions, photoRule) {
     const form = document.getElementById('edit-proposal-form');
     const speakersContainer = document.getElementById('speakers-container');
     const addSpeakerBtn = document.getElementById('add-speaker');
@@ -247,8 +254,9 @@ function attachEditFormHandlers(proposalId, initialSpeakerCount, customQuestions
     addSpeakerBtn?.addEventListener('click', () => {
         const currentCount = speakersContainer.querySelectorAll('.speaker-form').length;
         if (currentCount >= 3) return;
-        const html = renderSpeakerForm(speakerCount);
+        const html = renderSpeakerForm(speakerCount, null, null, '', photoRule);
         speakersContainer.insertAdjacentHTML('beforeend', html);
+        attachPhotoField(`speaker-photo-${speakerCount}`);
         speakerCount++;
         if (currentCount + 1 >= 3) {
             addSpeakerBtn.disabled = true;
@@ -283,9 +291,18 @@ function attachEditFormHandlers(proposalId, initialSpeakerCount, customQuestions
                 bio: formData.get(`speaker_bio_${idx}`) || '',
                 job_title: formData.get(`speaker_job_title_${idx}`) || '',
                 company: formData.get(`speaker_company_${idx}`) || '',
-                linkedin: formData.get(`speaker_linkedin_${idx}`) || ''
+                linkedin: formData.get(`speaker_linkedin_${idx}`) || '',
+                photo: getPhotoValue(`speaker-photo-${idx}`)
             });
         });
+
+        // Talks submitted since the photo rule need a photo per speaker;
+        // older talks never do (not retroactive).
+        const missing = photoRule ? speakers.findIndex(s => !s.photo) : -1;
+        if (missing >= 0) {
+            toast.error(`Speaker ${missing + 1}: every speaker needs a photo.`);
+            return;
+        }
 
         // Collect custom answers
         const customAnswers = {};

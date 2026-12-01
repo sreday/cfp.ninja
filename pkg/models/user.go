@@ -34,6 +34,37 @@ type User struct {
 	LinkedIn string `gorm:"column:linkedin"`
 	// IANA timezone name (e.g. "Europe/London"). Empty = not set.
 	Timezone string
+	// Photo: the speaker-default picture (a JPEG data URL), prefilled on every
+	// new proposal. Kept out of normal user loads (it is ~100 KB and users are
+	// read on every request): read and written with UserPhoto/SetUserPhoto.
+	// The column is added at startup by server.EnsureUserPhotoColumn.
+	Photo string `gorm:"-:all" json:"-"`
+}
+
+// UserPhoto returns the user's profile photo, "" when none.
+func UserPhoto(db *gorm.DB, userID uint) (string, error) {
+	var photo *string
+	err := db.Raw("SELECT photo FROM users WHERE id = ?", userID).Scan(&photo).Error
+	if err != nil || photo == nil {
+		return "", err
+	}
+	return *photo, nil
+}
+
+// HasUserPhoto says whether the user has a profile photo, without loading it.
+func HasUserPhoto(db *gorm.DB, userID uint) bool {
+	var has bool
+	db.Raw("SELECT photo IS NOT NULL AND photo <> '' FROM users WHERE id = ?", userID).Scan(&has)
+	return has
+}
+
+// SetUserPhoto stores (or with "" removes) the user's profile photo.
+func SetUserPhoto(db *gorm.DB, userID uint, photo string) error {
+	var v interface{}
+	if photo != "" {
+		v = photo
+	}
+	return db.Exec("UPDATE users SET photo = ? WHERE id = ?", v, userID).Error
 }
 
 // CreatePartialUniqueIndexes creates partial unique indexes for fields that can be empty.

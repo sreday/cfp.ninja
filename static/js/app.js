@@ -85,8 +85,10 @@ export const API = {
     },
 
     // Auth
-    getMe() {
-        return this.request('GET', '/auth/me');
+    // getMe({ photo: true }) also returns the profile photo (a ~100 KB data
+    // URL): only the profile and submit forms ask for it.
+    getMe({ photo = false } = {}) {
+        return this.request('GET', photo ? '/auth/me?photo=1' : '/auth/me');
     },
 
     // Events

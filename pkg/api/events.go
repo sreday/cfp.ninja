@@ -1017,7 +1017,7 @@ func GetEventProposalsHandler(cfg *config.Config) http.HandlerFunc {
 
 		if isOrganizer {
 			// Organizers see all proposals
-			if err := query.Find(&proposals).Error; err != nil {
+			if err := query.Omit("speakers").Find(&proposals).Error; err != nil {
 				cfg.Logger.Error("failed to query proposals", "error", err, "event_id", id)
 				encodeError(w, "Failed to load proposals", http.StatusInternalServerError)
 				return
@@ -1025,7 +1025,7 @@ func GetEventProposalsHandler(cfg *config.Config) http.HandlerFunc {
 			fillStatusChangedBy(cfg, proposals, user.ID)
 		} else {
 			// Others see only their own proposals
-			if err := query.Where("created_by_id = ?", user.ID).Find(&proposals).Error; err != nil {
+			if err := query.Where("created_by_id = ?", user.ID).Omit("speakers").Find(&proposals).Error; err != nil {
 				cfg.Logger.Error("failed to query user proposals", "error", err, "event_id", id)
 				encodeError(w, "Failed to load proposals", http.StatusInternalServerError)
 				return
@@ -1035,6 +1035,9 @@ func GetEventProposalsHandler(cfg *config.Config) http.HandlerFunc {
 				proposals[i].OrganizerNotes = ""
 			}
 		}
+
+		// Speakers without their photos (has_photo instead): lists stay light.
+		lightSpeakers(cfg, proposals)
 
 		encodeResponse(w, r, proposals)
 	}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -125,6 +126,20 @@ func runSubmit(cmd *cobra.Command, args []string) error {
 			}
 			return fmt.Errorf("editor error: %w", err)
 		}
+	}
+
+	// Photos: the template holds paths; send the pictures themselves.
+	// Relative paths start next to the --file (or the current folder).
+	baseDir := "."
+	if submitFile != "" {
+		baseDir = filepath.Dir(submitFile)
+	}
+	for i := range proposal.Speakers {
+		photo, err := cfp.LoadPhoto(proposal.Speakers[i].Photo, baseDir)
+		if err != nil {
+			return fmt.Errorf("speaker %d: %w", i+1, err)
+		}
+		proposal.Speakers[i].Photo = photo
 	}
 
 	// Show summary
