@@ -26,7 +26,7 @@ export function renderPhotoField(id, photo, { label = 'Photo', required = true }
                 <div>
                     <input type="file" accept="image/*" class="form-control form-control-sm" data-photo-input>
                     <input type="hidden" data-photo-value value="${escapeAttr(photo || '')}">
-                    <div class="form-text">A real, recent photo of you: face and shoulders, good light. We turn it into your event headshot with AI tools (see <a href="/terms" target="_blank" rel="noopener">Terms</a>).</div>
+                    <div class="form-text">A real, recent photo of you: face and shoulders, good light. We turn it into your event headshot.</div>
                     <div class="text-danger small" data-photo-error hidden></div>
                 </div>
             </div>
