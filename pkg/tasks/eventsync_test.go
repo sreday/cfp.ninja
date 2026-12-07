@@ -254,7 +254,7 @@ func TestConf42EventSlug(t *testing.T) {
 	}
 }
 
-func TestConf42Tags(t *testing.T) {
+func TestConf42TagsNewNames(t *testing.T) {
 	tests := []struct{ name, want string }{
 		{"Software Factory", "conf42,software-factory,ai,devops"},
 		{"Software Delivery", "conf42,software-delivery,devops,ci-cd"},
