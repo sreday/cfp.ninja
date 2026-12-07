@@ -458,7 +458,7 @@ func SyncConf42Metadata(db *gorm.DB, logger *slog.Logger, meta *conf42.Metadata,
 		// Check if already exists
 		var existing models.Event
 		found := db.Where("slug = ?", slug).First(&existing).Error == nil
-		renamed := false
+		renamed, renameFailed := false, false
 		if !found {
 			// The entry was renamed: its event still lives under the slug of
 			// an old short_url. Move that event to the new slug, proposals
@@ -474,6 +474,7 @@ func SyncConf42Metadata(db *gorm.DB, logger *slog.Logger, meta *conf42.Metadata,
 				}
 				if err := renameConf42Event(db, &old, slug, conf42Tags(entry.Name)); err != nil {
 					logger.Error("failed to rename conf42 event", "from", oldSlug, "to", slug, "error", err)
+					renameFailed = true
 					break
 				}
 				var proposals int64
@@ -482,6 +483,11 @@ func SyncConf42Metadata(db *gorm.DB, logger *slog.Logger, meta *conf42.Metadata,
 				existing, found, renamed = old, true, true
 				break
 			}
+		}
+		if renameFailed {
+			// Never create a second, empty event next to one that could not
+			// be renamed; the next sync tries again.
+			continue
 		}
 		if found {
 			diff := changedFields(existing, eventName, description, conf42Logo, conf42ContactEmail, eventDate, eventDate, true)
