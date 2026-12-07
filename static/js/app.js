@@ -105,8 +105,17 @@ export const API = {
         return this.request('GET', `/me/events/${id}`);
     },
 
-    getEventBySlug(slug) {
-        return this.request('GET', `/e/${slug}`);
+    async getEventBySlug(slug) {
+        const event = await this.request('GET', `/e/${slug}`);
+        // A renamed event still answers on its old slug: show the current one.
+        if (event && event.slug && event.slug !== slug) {
+            const from = `/e/${slug}`;
+            const path = window.location.pathname;
+            if (path === from || path.startsWith(from + '/')) {
+                history.replaceState(history.state, '', `/e/${event.slug}` + path.slice(from.length) + window.location.search);
+            }
+        }
+        return event;
     },
 
     createEvent(data) {

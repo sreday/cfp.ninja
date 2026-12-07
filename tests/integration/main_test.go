@@ -73,6 +73,7 @@ func cleanDatabase() {
 	db.Exec("TRUNCATE TABLE proposals CASCADE")
 	db.Exec("TRUNCATE TABLE saved_talks CASCADE")
 	db.Exec("TRUNCATE TABLE event_organizers CASCADE")
+	db.Exec("TRUNCATE TABLE event_slug_aliases CASCADE")
 	db.Exec("TRUNCATE TABLE events CASCADE")
 	db.Exec("TRUNCATE TABLE users CASCADE")
 

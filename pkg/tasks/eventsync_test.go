@@ -253,3 +253,38 @@ func TestConf42EventSlug(t *testing.T) {
 		}
 	}
 }
+
+func TestConf42Tags(t *testing.T) {
+	tests := []struct{ name, want string }{
+		{"Software Factory", "conf42,software-factory,ai,devops"},
+		{"Software Delivery", "conf42,software-delivery,devops,ci-cd"},
+		{"Software Supply Chain Security", "conf42,supply-chain,security,devsecops"},
+		{"Agent DLC", "conf42,agents,ai,sdlc"},
+		// the longer key wins, whatever the map order
+		{"DevSecOps", "conf42,devsecops,security"},
+		{"Database DevOps", "conf42,database,devops"},
+		{"DevOps", "conf42,devops"},
+		{"Something New", "conf42"},
+	}
+	for _, tt := range tests {
+		for i := 0; i < 20; i++ {
+			if got := conf42Tags(tt.name); got != tt.want {
+				t.Fatalf("conf42Tags(%q) = %q, want %q", tt.name, got, tt.want)
+			}
+		}
+	}
+}
+
+func TestConf42EntryHasCFP(t *testing.T) {
+	no := false
+	yes := true
+	if !(conf42.EventEntry{}).HasCFP() {
+		t.Error("an entry without cfp: must have a CFP")
+	}
+	if !(conf42.EventEntry{CFP: &yes}).HasCFP() {
+		t.Error("cfp: true must have a CFP")
+	}
+	if (conf42.EventEntry{CFP: &no}).HasCFP() {
+		t.Error("cfp: false must not have a CFP")
+	}
+}

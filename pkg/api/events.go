@@ -355,7 +355,17 @@ func GetEventBySlugHandler(cfg *config.Config) http.HandlerFunc {
 		}
 
 		var event models.Event
-		if err := cfg.DB.Where("slug = ? AND cfp_status != ?", slug, models.CFPStatusDraft).First(&event).Error; err != nil {
+		err := cfg.DB.Where("slug = ? AND cfp_status != ?", slug, models.CFPStatusDraft).First(&event).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			// A renamed event keeps answering on its old slug; the response
+			// carries the current slug so the page can fix its address.
+			var alias models.EventSlugAlias
+			if cfg.DB.Where("slug = ?", slug).First(&alias).Error == nil {
+				event = models.Event{}
+				err = cfg.DB.Where("id = ? AND cfp_status != ?", alias.EventID, models.CFPStatusDraft).First(&event).Error
+			}
+		}
+		if err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				encodeError(w, "Event not found", http.StatusNotFound)
 			} else {
@@ -476,6 +486,11 @@ func CreateEventHandler(cfg *config.Config) http.HandlerFunc {
 		// Check slug uniqueness
 		var existing models.Event
 		if cfg.DB.Where("slug = ?", event.Slug).First(&existing).Error == nil {
+			encodeError(w, "Slug already exists", http.StatusConflict)
+			return
+		}
+		var takenAlias models.EventSlugAlias
+		if cfg.DB.Where("slug = ?", event.Slug).First(&takenAlias).Error == nil {
 			encodeError(w, "Slug already exists", http.StatusConflict)
 			return
 		}
@@ -760,6 +775,13 @@ func UpdateEventHandler(cfg *config.Config) http.HandlerFunc {
 			}
 			var existing models.Event
 			if cfg.DB.Where("slug = ? AND id != ?", slug, id).First(&existing).Error == nil {
+				encodeError(w, "Slug already exists", http.StatusConflict)
+				return
+			}
+			// An old link of another event stays that event's; an event may
+			// take its own old slug back.
+			var takenAlias models.EventSlugAlias
+			if cfg.DB.Where("slug = ? AND event_id != ?", slug, id).First(&takenAlias).Error == nil {
 				encodeError(w, "Slug already exists", http.StatusConflict)
 				return
 			}

@@ -41,6 +41,7 @@ func SetupServer(staticHandler http.Handler) (*config.Config, http.Handler, erro
 			&models.SavedTalk{},
 			&models.GameScore{},
 			&models.GameTrace{},
+			&models.EventSlugAlias{},
 		); err != nil {
 			return nil, nil, err
 		}
@@ -54,6 +55,7 @@ func SetupServer(staticHandler http.Handler) (*config.Config, http.Handler, erro
 	EnsureGameScoresTable(db, cfg.Logger)
 	EnsureGameTracesTable(db, cfg.Logger)
 	EnsureGameColumns(db, cfg.Logger)
+	EnsureEventSlugAliasesTable(db, cfg.Logger)
 	EnsureUserPhotoColumn(db, cfg.Logger)
 	EnsureReadOnlyProposalColumns(db, cfg.Logger)
 	ApplyGameHumans(db, cfg.Logger)
@@ -283,6 +285,24 @@ func EnsureReadOnlyProposalColumns(db *gorm.DB, logger *slog.Logger) {
 			logger.Error("failed to grant proposal columns to the read-only login", "error", err)
 		}
 	}
+}
+
+// EnsureEventSlugAliasesTable creates the event_slug_aliases table (old /e/
+// links of renamed events) when it is missing. Production never runs the full
+// auto-migrate, so this one new table is created on its own at startup.
+// Additive only: no existing table, column, row or index is touched. Errors
+// are logged, not fatal: without the table only old links of renamed events
+// fail.
+func EnsureEventSlugAliasesTable(db *gorm.DB, logger *slog.Logger) {
+	m := db.Migrator()
+	if m.HasTable(&models.EventSlugAlias{}) {
+		return
+	}
+	if err := m.CreateTable(&models.EventSlugAlias{}); err != nil {
+		logger.Error("failed to create event_slug_aliases", "error", err)
+		return
+	}
+	logger.Info("created event_slug_aliases")
 }
 
 // EnsureGameScoresTable creates the game_scores table (the Frog Ninja scoreboard,

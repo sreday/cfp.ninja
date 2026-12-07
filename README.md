@@ -157,6 +157,14 @@ CFP.ninja automatically syncs events from external sources in the background. Sy
 - **SREday family** (sreday.com, llmday.com, devopsnotdead.com, platformday.com) — both upcoming and past events are synced
 - **Conf42** (metadata from GitHub) — only future events, all marked as online. Slug format: `conf42-{topic}-{year}`
 
+### Conf42 slugs, renames and events without a CFP
+
+The Conf42 sync reads `metadata.yml` from the conf42 repo and matches each entry to an event by slug:
+
+- **Slug.** The slug in the entry's `cfp_url` (`https://cfp.ninja/e/<slug>`) wins. Without one, the slug is derived from `short_url` (`golang2027` gives `conf42-golang-2027`).
+- **Rename.** To rename an event and keep its proposals, change `name`, `short_url` and `cfp_url` in the entry and list the former short_url under `old_short_urls`. When no event has the new slug, the sync finds the event at the slug derived from an old short_url and renames it in place: same event id, same proposals, new name, slug, website and tags. The old slug is kept in `event_slug_aliases`, so old `/e/<old slug>` links open the renamed event. One commit to `metadata.yml` is the whole procedure; nothing is changed by hand here.
+- **No CFP.** An entry with `cfp: false` (Remix, a replay of the most watched talks) never gets a CFP. If an earlier sync opened one, it is hidden when it has no proposals and closed when it has some.
+
 ### Configuration
 
 Set `AUTO_ORGANISERS_IDS` to a comma-separated list of user IDs to enable sync and assign organizers to auto-created events. The first ID becomes the event creator, and all IDs are added as organizers.

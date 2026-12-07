@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/url"
 	"regexp"
+	"sort"
 	"strings"
 	"text/template"
 	"time"
@@ -367,11 +368,27 @@ func syncConf42(db *gorm.DB, logger *slog.Logger, organiserIDs []uint) (created,
 	if err != nil {
 		return 0, 0, 0, fmt.Errorf("fetching conf42 metadata: %w", err)
 	}
+	created, updated, skipped = SyncConf42Metadata(db, logger, meta, organiserIDs, time.Now())
+	return created, updated, skipped, nil
+}
 
+// SyncConf42Metadata brings the Conf42 events in line with the parsed
+// metadata.yml: new events are created, changed ones updated, an event whose
+// entry was renamed (old_short_urls) is renamed in place with its proposals,
+// and an entry marked cfp: false never has an open CFP.
+func SyncConf42Metadata(db *gorm.DB, logger *slog.Logger, meta *conf42.Metadata, organiserIDs []uint, now time.Time) (created, updated, skipped int) {
 	const conf42ContactEmail = "hello@conf42.com"
 
-	now := time.Now()
 	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+
+	// Slugs that belong to an entry of their own. A rename never takes one of
+	// these over, whatever an old_short_urls list says.
+	currentSlugs := map[string]bool{}
+	for _, entry := range meta.Events {
+		if s := conf42EventSlug(entry); s != "" {
+			currentSlugs[s] = true
+		}
+	}
 
 	for _, entry := range meta.Events {
 		eventDate, parseErr := time.Parse("2006-01-02", entry.Date)
@@ -391,6 +408,31 @@ func syncConf42(db *gorm.DB, logger *slog.Logger, organiserIDs []uint) (created,
 		slug := conf42EventSlug(entry)
 		if slug == "" {
 			logger.Error("failed to generate conf42 slug", "short_url", entry.ShortURL, "name", entry.Name)
+			continue
+		}
+
+		// No CFP for this event (Remix): nothing is created, and a CFP that
+		// an earlier sync opened is taken down. With no proposals it is
+		// hidden; with proposals it is closed so they stay visible to the
+		// organisers.
+		if !entry.HasCFP() {
+			var open models.Event
+			if db.Where("slug = ? AND cfp_status IN ?", slug, []models.CFPStatus{models.CFPStatusOpen, models.CFPStatusReviewing}).First(&open).Error == nil {
+				var proposals int64
+				db.Model(&models.Proposal{}).Where("event_id = ?", open.ID).Count(&proposals)
+				status := models.CFPStatusDraft
+				if proposals > 0 {
+					status = models.CFPStatusClosed
+				}
+				if err := db.Model(&open).Update("cfp_status", status).Error; err != nil {
+					logger.Error("failed to take down conf42 CFP", "slug", slug, "error", err)
+					continue
+				}
+				logger.Info("took down CFP of an event without one", "slug", slug, "status", status, "proposals", proposals)
+				updated++
+				continue
+			}
+			skipped++
 			continue
 		}
 
@@ -415,7 +457,33 @@ func syncConf42(db *gorm.DB, logger *slog.Logger, organiserIDs []uint) (created,
 
 		// Check if already exists
 		var existing models.Event
-		if db.Where("slug = ?", slug).First(&existing).Error == nil {
+		found := db.Where("slug = ?", slug).First(&existing).Error == nil
+		renamed := false
+		if !found {
+			// The entry was renamed: its event still lives under the slug of
+			// an old short_url. Move that event to the new slug, proposals
+			// and all, and keep the old slug as an alias.
+			for _, oldShort := range entry.OldShortURLs {
+				oldSlug := conf42Slug(oldShort)
+				if oldSlug == "" || oldSlug == slug || currentSlugs[oldSlug] {
+					continue
+				}
+				var old models.Event
+				if db.Where("slug = ?", oldSlug).First(&old).Error != nil {
+					continue
+				}
+				if err := renameConf42Event(db, &old, slug, conf42Tags(entry.Name)); err != nil {
+					logger.Error("failed to rename conf42 event", "from", oldSlug, "to", slug, "error", err)
+					break
+				}
+				var proposals int64
+				db.Model(&models.Proposal{}).Where("event_id = ?", old.ID).Count(&proposals)
+				logger.Info("renamed event", "from", oldSlug, "to", slug, "name", eventName, "proposals", proposals)
+				existing, found, renamed = old, true, true
+				break
+			}
+		}
+		if found {
 			diff := changedFields(existing, eventName, description, conf42Logo, conf42ContactEmail, eventDate, eventDate, true)
 			website := fmt.Sprintf("https://www.conf42.com/%s", entry.ShortURL)
 			if existing.Website != website {
@@ -425,7 +493,11 @@ func syncConf42(db *gorm.DB, logger *slog.Logger, organiserIDs []uint) (created,
 				diff += "website"
 			}
 			if diff == "" {
-				skipped++
+				if renamed {
+					updated++
+				} else {
+					skipped++
+				}
 				continue // nothing changed
 			}
 			updates := map[string]interface{}{
@@ -514,7 +586,34 @@ func syncConf42(db *gorm.DB, logger *slog.Logger, organiserIDs []uint) (created,
 		created++
 	}
 
-	return created, updated, skipped, nil
+	return created, updated, skipped
+}
+
+// renameConf42Event moves an event to a new slug in one transaction: the slug
+// and tags change, the old slug becomes an alias, and an alias that pointed at
+// the new slug (the event is taking an old slug back) is dropped. Proposals
+// reference the event by id, so they stay with it.
+func renameConf42Event(db *gorm.DB, event *models.Event, newSlug, tags string) error {
+	oldSlug := event.Slug
+	err := db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("slug = ?", newSlug).Delete(&models.EventSlugAlias{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Model(event).Updates(map[string]interface{}{"slug": newSlug, "tags": tags}).Error; err != nil {
+			return err
+		}
+		var alias models.EventSlugAlias
+		if err := tx.Where("slug = ?", oldSlug).First(&alias).Error; err == nil {
+			return tx.Model(&alias).Update("event_id", event.ID).Error
+		}
+		return tx.Create(&models.EventSlugAlias{Slug: oldSlug, EventID: event.ID}).Error
+	})
+	if err != nil {
+		event.Slug = oldSlug
+		return err
+	}
+	event.Slug, event.Tags = newSlug, tags
+	return nil
 }
 
 var conf42SlugRegex = regexp.MustCompile(`^([a-zA-Z]+)(\d{4})$`)
@@ -568,11 +667,36 @@ func conf42Tags(name string) string {
 		"kubernetes":              "conf42,kubernetes,cloud",
 		"artificial intelligence": "conf42,ai",
 		"incident management":     "conf42,incident-management,sre",
+		"software factory":               "conf42,software-factory,ai,devops",
+		"infrastructure as code":         "conf42,iac,infrastructure,cloud",
+		"agent dlc":                      "conf42,agents,ai,sdlc",
+		"ai governance":                  "conf42,ai-governance,ai,security",
+		"ai evals":                       "conf42,evals,ai,llm",
+		"context engineering":            "conf42,context-engineering,ai,llm",
+		"software delivery":              "conf42,software-delivery,devops,ci-cd",
+		"software supply chain security": "conf42,supply-chain,security,devsecops",
+		"ai agents":                      "conf42,agents,ai",
+		"finops":                         "conf42,finops,cloud",
+		"feature flags":                  "conf42,feature-flags,devops",
+		"tokenomics":                     "conf42,tokenomics,ai",
+		"database devops":                "conf42,database,devops",
 	}
 
-	for key, tags := range tagMap {
+	// Longest key first, so "devsecops" is not answered by "devops" and the
+	// result does not depend on map order.
+	keys := make([]string, 0, len(tagMap))
+	for key := range tagMap {
+		keys = append(keys, key)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		if len(keys[i]) != len(keys[j]) {
+			return len(keys[i]) > len(keys[j])
+		}
+		return keys[i] < keys[j]
+	})
+	for _, key := range keys {
 		if strings.Contains(lower, key) {
-			return tags
+			return tagMap[key]
 		}
 	}
 

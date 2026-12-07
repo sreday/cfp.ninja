@@ -28,6 +28,17 @@ type EventEntry struct {
 	Description string `yaml:"description"`
 	ShortURL    string `yaml:"short_url"`
 	CFPURL      string `yaml:"cfp_url"`
+	// OldShortURLs lists the short_urls this event had before a rename
+	// (e.g. ml2027 for softwarefactory2027).
+	OldShortURLs []string `yaml:"old_short_urls"`
+	// CFP is false for events that never take submissions (Remix).
+	// Missing means true.
+	CFP *bool `yaml:"cfp"`
+}
+
+// HasCFP reports whether the event takes submissions.
+func (e EventEntry) HasCFP() bool {
+	return e.CFP == nil || *e.CFP
 }
 
 func NewClient() *Client {
