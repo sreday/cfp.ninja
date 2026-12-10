@@ -49,6 +49,15 @@ export function LoginView() {
                                         I accept the <a href="/terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>
                                     </label>
                                 </div>
+
+                                <div class="login-why small text-muted mt-4 pt-3 border-top">
+                                    <p class="fw-semibold mb-1">Why a GitHub or Google login?</p>
+                                    <p class="mb-2">So you don't need another password, and your proposals stay tied to you.</p>
+                                    <p class="fw-semibold mb-1">What CFP.ninja can see</p>
+                                    <p class="mb-2">Your name, email address and profile picture. Read-only, and nothing else.</p>
+                                    <p class="fw-semibold mb-1">What it cannot do</p>
+                                    <p class="mb-0">It cannot see or change your code, repositories, files, mail or anything else in your account, and it never posts in your name. GitHub's and Google's own screens confirm this before you agree: they list read-only access to your email address and profile, nothing more.</p>
+                                </div>
                             `
                         }
                     </div>
