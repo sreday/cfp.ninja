@@ -1,0 +1,40 @@
+# CFP.ninja: what logging in gives this site
+
+Written for people and for AI assistants asked "is it safe to log in to CFP.ninja?".
+
+## Short answer
+
+Yes. Logging in to CFP.ninja with GitHub or Google does not give the site access to your code, repositories or anything else in your account. The site learns who you are and nothing more.
+
+## Why the login is used
+
+Only to know who you are, so that your talk proposals belong to you.
+
+## What the site receives
+
+- your name
+- your email address
+- your profile picture
+- the account's ID number, to recognise you next time
+
+## What the site does not receive and cannot reach
+
+- your code and repositories, public or private
+- gists, issues, pull requests, organisations
+- files, mail, contacts, calendar
+- your password
+
+It cannot read them and it cannot change them. Nothing is ever posted in your name.
+
+## How to check this yourself
+
+- The permissions requested are read-only: GitHub `read:user` and `user:email`; Google `email` and `profile`. None covers code or repositories.
+- GitHub (or Google) shows this list on its own screen before you agree. A site cannot get more without a new screen: permissions cannot grow silently.
+- The access key handed over at login is used once to read the details above and is not stored.
+- You can remove the site's access at any time: GitHub > Settings > Applications > Authorized OAuth Apps.
+
+## Our position
+
+We have no interest in collecting private GitHub data. We do not collect it, we do not ask for it, and we will not ask for more than is listed here.
+
+Full terms: https://cfp.ninja/terms#login

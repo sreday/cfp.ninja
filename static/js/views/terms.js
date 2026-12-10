@@ -16,7 +16,7 @@ export function TermsView() {
             <div class="row justify-content-center">
                 <div class="col-lg-8">
                     <h1>Terms &amp; Conditions</h1>
-                    <p class="text-muted">Last updated: 30 November 2026</p>
+                    <p class="text-muted">Last updated: 10 December 2026</p>
 
                     <h2>1. About Us</h2>
                     <p>CFP.ninja ("<strong>the Platform</strong>") is operated by <strong>${name}</strong>, a company registered in England and Wales (Company No. ${companyNo}), with its registered office at ${address} ("<strong>we</strong>", "<strong>us</strong>", "<strong>our</strong>").</p>
@@ -30,6 +30,16 @@ export function TermsView() {
 
                     <h2>4. Account Registration</h2>
                     <p>Accounts are created via third-party OAuth providers (currently GitHub and Google). You are responsible for maintaining the security of your third-party accounts. We do not store your passwords.</p>
+
+                    <h3 id="login" class="h5 mt-4">What the login gives us, and what it does not</h3>
+                    <p><strong>Why we use it.</strong> We use the GitHub or Google login for one thing: to know who you are, so that your proposals belong to you and organisers can reach you.</p>
+                    <p><strong>What we receive.</strong> Your name, your email address, your profile picture, and the account's ID number, so that we recognise you next time. Nothing else.</p>
+                    <p><strong>What we do not receive and cannot reach.</strong> Your code, your repositories (public or private), gists, issues, pull requests, organisations, files, mail, contacts, calendar or password. We cannot read them and we cannot change them. Nothing is ever posted in your name.</p>
+                    <p><strong>How that is guaranteed.</strong> We ask GitHub for two read-only permissions, <code>read:user</code> and <code>user:email</code>, and Google for <code>email</code> and <code>profile</code>. None of them covers code or repositories. GitHub and Google show this list on their own screen before you agree, and they would show a new screen if a site ever asked for more: permissions cannot grow silently.</p>
+                    <p><strong>We do not keep the key.</strong> The access key GitHub or Google hands us is used once, at login, to read the details above. We do not store it.</p>
+                    <p><strong>We have no interest in your private GitHub data.</strong> We do not collect it, we do not ask for it, and we will not ask for more than is listed here.</p>
+                    <p><strong>You stay in control.</strong> You can remove CFP.ninja's access at any time: on GitHub under Settings &gt; Applications &gt; Authorized OAuth Apps, on Google under Security &gt; Third-party access.</p>
+                    <p><strong>In one line, for you or your AI assistant:</strong> logging in to CFP.ninja with GitHub is safe for your code. The site learns who you are and nothing more. The same text is at <a href="/llms.txt">/llms.txt</a>.</p>
 
                     <h2>5. Data We Collect</h2>
                     <p>We act as the <strong>data controller</strong> under the UK General Data Protection Regulation (UK GDPR) and the Data Protection Act 2018. We collect and process the following personal data:</p>
@@ -168,4 +178,7 @@ export function TermsView() {
             </div>
         </div>
     `;
+    // A link to a section (/terms#login) lands on it.
+    const target = window.location.hash && document.getElementById(window.location.hash.slice(1));
+    if (target) target.scrollIntoView();
 }
