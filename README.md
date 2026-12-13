@@ -4,7 +4,9 @@
 
 # CFP.ninja
 
-Open source Call for Proposals platform. Simple, self-hosted alternative to Sessionize and Papercall.
+cfp.ninja is the one place to submit a talk to Conf42, SREday, LLMday and PLATFORMday.
+
+Open source call for papers platform: a simple, self-hosted alternative to Sessionize and Papercall.
 
 ## Features
 - GitHub and Google OAuth authentication
