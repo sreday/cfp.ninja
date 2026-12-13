@@ -206,15 +206,10 @@ func eventLocation(e *models.Event) string {
 	return "Place to be announced"
 }
 
-// eventZone is the event's own timezone, UTC when unset or unknown.
-func eventZone(e *models.Event) *time.Location {
-	if e.Timezone != "" {
-		if loc, err := time.LoadLocation(e.Timezone); err == nil {
-			return loc
-		}
-	}
-	return time.UTC
-}
+// eventZone is the zone deadlines are shown in: UTC, as the organisers set
+// them (a call that closes at 23:59 UTC would read "00:59" the next day in
+// Warsaw), and as the CLI shows them.
+func eventZone(e *models.Event) *time.Location { return time.UTC }
 
 func longDate(t time.Time) string { return t.Format("2 January 2006") }
 
@@ -233,7 +228,7 @@ func eventDates(e *models.Event) string {
 	return longDate(s) + " – " + longDate(en)
 }
 
-// deadlineText is the closing moment of the call, in the event's timezone.
+// deadlineText is the closing moment of the call, in UTC.
 func deadlineText(e *models.Event) string {
 	t := e.CFPCloseAt.In(eventZone(e))
 	return t.Format("2 January 2006, 15:04 MST")
