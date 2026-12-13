@@ -63,7 +63,7 @@ func main() {
 		fileServer.ServeHTTP(w, r)
 	})
 
-	cfg, handler, err := server.SetupServer(staticHandler)
+	cfg, handler, err := server.SetupServer(staticHandler, server.WithStaticFS(staticFS))
 	if err != nil {
 		slog.Error("failed to setup server", "error", err)
 		os.Exit(1)

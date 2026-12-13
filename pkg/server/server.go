@@ -1,6 +1,7 @@
 package server
 
 import (
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -15,10 +16,29 @@ import (
 	"gorm.io/gorm"
 )
 
+// Option changes how SetupServer builds the server.
+type Option func(*options)
+
+type options struct {
+	staticFS fs.FS
+}
+
+// WithStaticFS gives the server the app's static files, so it can write each
+// page's title, description and summary into index.html before the app loads
+// (api.PageHandler). Without it the static handler serves index.html as is.
+func WithStaticFS(staticFS fs.FS) Option {
+	return func(o *options) { o.staticFS = staticFS }
+}
+
 // SetupServer initializes config, database, and routes, returning the config and handler.
 // This allows tests to reuse the exact same setup logic.
 // The staticHandler parameter is optional - if nil, no static file serving is configured.
-func SetupServer(staticHandler http.Handler) (*config.Config, http.Handler, error) {
+func SetupServer(staticHandler http.Handler, opts ...Option) (*config.Config, http.Handler, error) {
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
+
 	cfg, err := config.InitConfig()
 	if err != nil {
 		return nil, nil, err
@@ -79,6 +99,9 @@ func SetupServer(staticHandler http.Handler) (*config.Config, http.Handler, erro
 
 	// Fallback handler for SPA routing (only if staticHandler provided)
 	if staticHandler != nil {
+		if o.staticFS != nil {
+			staticHandler = api.PageHandler(cfg, o.staticFS, staticHandler)
+		}
 		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 			// If it's an API route, return 404 (API routes are already registered)
 			if len(r.URL.Path) >= 5 && r.URL.Path[:5] == "/api/" {
@@ -118,6 +141,11 @@ func RegisterRoutes(cfg *config.Config, mux *http.ServeMux) {
 
 	// Health check (no auth, no CORS, no rate limiting)
 	mux.HandleFunc("/api/v0/health", api.HealthHandler(cfg))
+
+	// For search engines and AI crawlers
+	mux.HandleFunc("GET /robots.txt", api.RobotsHandler(cfg))
+	mux.HandleFunc("GET /sitemap.xml", readLimiter.Middleware(api.SitemapHandler(cfg)))
+	mux.HandleFunc("GET /llms.txt", readLimiter.Middleware(api.LlmsHandler(cfg)))
 
 	// Public endpoints (no auth, with CORS, rate limited)
 	mux.HandleFunc("/api/v0/config", api.CorsHandler(cfg, api.ConfigHandler(cfg)))
