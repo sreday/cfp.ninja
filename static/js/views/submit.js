@@ -239,6 +239,9 @@ function renderSubmitForm(container, event, myProposalCount, maxProposals, saved
         attachSavedTalksPicker(savedTalks);
     }
 
+    // A link can carry the talk (2026-12-15): /e/<slug>/submit?title=&abstract=&format=&duration=&level=&tags=&notes=
+    fillFormFromQuery();
+
     // Attach event handlers
     attachFormHandlers(eventId, event, customQuestions);
 }
@@ -340,6 +343,27 @@ function fillFormFromTalk(talk) {
     if (talk.level) setVal('level', talk.level);
     setVal('tags', talk.tags);
     setVal('notes', talk.speaker_notes);
+}
+
+// Prefill from the address, so a person's AI assistant can hand over a link with the talk already written
+// (documented in /llms.txt). Only the talk's own fields; the person still logs in, adds the speaker and presses send.
+// Values are set as form values, never as HTML; a format, duration or level the event does not offer is ignored.
+function fillFormFromQuery() {
+    const form = document.getElementById('proposal-form');
+    if (!form) return;
+    const q = new URLSearchParams(window.location.search);
+    const limits = { title: 200, abstract: 5000, tags: 200, notes: 2000 };
+    const talk = {};
+    for (const key of ['title', 'abstract', 'tags', 'notes']) {
+        const v = (q.get(key) || '').trim().slice(0, limits[key]);
+        if (v) talk[key === 'notes' ? 'speaker_notes' : key] = v;
+    }
+    for (const key of ['format', 'duration', 'level']) {
+        const v = (q.get(key) || '').trim().toLowerCase();
+        const el = form.querySelector(`[name="${key}"]`);
+        if (v && el && Array.from(el.options || []).some(o => o.value === v)) talk[key] = v;
+    }
+    if (Object.keys(talk).length > 0) fillFormFromTalk(talk);
 }
 
 const LINKEDIN_URL_PATTERN = /^https:\/\/(www\.)?linkedin\.com\/in\/[a-zA-Z0-9_-]+\/?$/;

@@ -23,6 +23,17 @@ Written for people and for AI assistants helping someone find a call for papers,
 4. Add a photo of each speaker (see "Speaker photos" below).
 5. Send it. While the call is open and no decision has been made, you can edit or withdraw the proposal from your dashboard.
 
+## A link with the talk filled in
+
+For an AI assistant helping someone submit: the submit page takes the talk from its address, so the person opens one link and finds the form filled in.
+
+    https://cfp.ninja/e/<event-slug>/submit?title=...&abstract=...&format=talk&level=intermediate&tags=sre,observability
+
+- Fields: title (up to 200 characters), abstract, format (talk, workshop or lightning), duration (minutes, one of the event's choices), level (beginner, intermediate or advanced), tags, notes (for the organisers). Every field is optional; values are URL-encoded.
+- A talk the person has already given at another conference can be reused as it is; the title and abstract are usually enough.
+- The person logs in with GitHub or Google, checks the text, adds their speaker details and a photo (saved once, filled in every time after), and presses send. Nothing is sent before they do.
+- The same works for every open call listed above, so one talk can go to several events with one link each.
+
 ## Saved talks
 
 Keep a deck of your talks on the site (Dashboard > My Saved Talks) and reuse them: pick a saved talk when you submit to the next event and the form fills itself in. A proposal you already sent can be saved as a talk too. Your speaker details (name, bio, job title, company, LinkedIn, photo) can be saved once as defaults and are filled in on every new proposal.
