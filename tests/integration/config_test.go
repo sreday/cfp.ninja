@@ -3,6 +3,8 @@ package integration
 import (
 	"net/http"
 	"testing"
+
+	"github.com/sreday/cfp.ninja/pkg/api"
 )
 
 func TestGetConfig_ReturnsExpectedShape(t *testing.T) {
@@ -27,6 +29,25 @@ func TestGetConfig_ReturnsExpectedShape(t *testing.T) {
 	// NotificationEmail should be derived and non-empty
 	if cfg.NotificationEmail == "" {
 		t.Error("expected notification_email to be set")
+	}
+}
+
+func TestGetConfig_NoMailbox_HidesNotificationEmail(t *testing.T) {
+	// A sender domain that cannot receive mail: the "Send us an email"
+	// button must not be offered, or every speaker who writes gets a bounce.
+	old := api.CanReceiveMail
+	api.CanReceiveMail = func(string) bool { return false }
+	defer func() { api.CanReceiveMail = old }()
+
+	resp := doGet("/api/v0/config")
+	assertStatus(t, resp, http.StatusOK)
+
+	var cfg ConfigResponse
+	if err := parseJSON(resp, &cfg); err != nil {
+		t.Fatalf("failed to parse config response: %v", err)
+	}
+	if cfg.NotificationEmail != "" {
+		t.Errorf("expected no notification_email, got %q", cfg.NotificationEmail)
 	}
 }
 

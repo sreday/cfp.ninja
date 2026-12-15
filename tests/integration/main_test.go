@@ -31,6 +31,9 @@ func TestMain(m *testing.M) {
 		os.Setenv("JWT_SECRET", "test-secret")
 	}
 
+	// No DNS in tests: the sender address counts as able to receive mail.
+	api.CanReceiveMail = func(string) bool { return true }
+
 	// Reuse actual server setup from pkg/server (no static files for tests)
 	cfg, handler, err := server.SetupServer(nil)
 	if err != nil {
