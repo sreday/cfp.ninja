@@ -417,6 +417,12 @@ CFP.ninja <notifications@{EMAIL_SUBDOMAIN}.{BASE_URL host}>
 ```
 For example, with `BASE_URL=https://cfp.example.com` and `EMAIL_SUBDOMAIN=updates` (default), the sender becomes `notifications@updates.cfp.example.com`.
 
+#### The "Send us an email" button needs a sender that can receive
+
+After a proposal is submitted, the page offers a "Send us an email" button: a `mailto:` to the sender address, so the speaker's mail provider learns to trust it. The button is shown only while the sender's domain has an MX record (`/api/v0/config` leaves `notification_email` out otherwise; DNS is asked at most every 10 minutes). A send-only domain would bounce every speaker who writes.
+
+To switch the button on: give the sender's domain (`updates.cfp.ninja` in production) an MX record that delivers `notifications@` to an inbox someone reads. Sending is not affected either way: Resend's own records live on `send.{domain}` and `resend._domainkey.{domain}`.
+
 ### Stripe Payments
 
 | Variable | Default | Description |
