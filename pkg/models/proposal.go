@@ -102,6 +102,12 @@ type Proposal struct {
 
 	CreatedByID *uint `gorm:"index;constraint:OnDelete:SET NULL" json:"created_by_id,omitempty"` // User who submitted
 
+	// How the proposal reached us (2026-12-16): "" = the web form, "agent" = the
+	// web form opened from a link a person's AI assistant prepared (?ref=agent),
+	// "cli" = the cfp command-line tool. Set by the server when the proposal is
+	// created; never changed afterwards.
+	Source string `gorm:"size:16;not null;default:''" json:"source,omitempty"`
+
 	// Organiser who last changed the status (accept/reject/...). Nullable: older
 	// proposals and API-created ones have none.
 	StatusChangedByID *uint `gorm:"index" json:"status_changed_by_id,omitempty"`

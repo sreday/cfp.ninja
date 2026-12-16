@@ -352,6 +352,9 @@ function fillFormFromQuery() {
     const form = document.getElementById('proposal-form');
     if (!form) return;
     const q = new URLSearchParams(window.location.search);
+    // A link prepared by an AI assistant carries ref=agent; remembered for this tab (it survives the login round trip)
+    // and sent with the proposal as source: "agent", so organisers can count these.
+    try { if (q.get('ref') === 'agent') sessionStorage.setItem('cfp_ref_agent', '1'); } catch (e) { /* storage off */ }
     const limits = { title: 200, abstract: 5000, tags: 200, notes: 2000 };
     const talk = {};
     for (const key of ['title', 'abstract', 'tags', 'notes']) {
@@ -746,12 +749,14 @@ function attachFormHandlers(eventId, event, customQuestions) {
             speakers,
             custom_answers: customAnswers
         };
+        try { if (sessionStorage.getItem('cfp_ref_agent') === '1') proposal.source = 'agent'; } catch (e) { /* storage off */ }
 
         try {
             submitBtn.disabled = true;
             submitBtn.textContent = 'Submitting...';
 
             const created = await API.createProposal(eventId, proposal);
+            try { sessionStorage.removeItem('cfp_ref_agent'); } catch (e) { /* storage off */ }
             form.reset();
 
             // If event requires payment, redirect to checkout (use event data already loaded)

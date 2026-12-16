@@ -72,6 +72,7 @@ func SetupServer(staticHandler http.Handler, opts ...Option) (*config.Config, ht
 	}
 
 	EnsureStatusChangedByColumn(db, cfg.Logger)
+	EnsureProposalSourceColumn(db, cfg.Logger)
 	EnsureGameScoresTable(db, cfg.Logger)
 	EnsureGameTracesTable(db, cfg.Logger)
 	EnsureGameColumns(db, cfg.Logger)
@@ -279,6 +280,15 @@ func EnsureStatusChangedByColumn(db *gorm.DB, logger *slog.Logger) {
 		if err := m.CreateIndex(&models.Proposal{}, "StatusChangedByID"); err != nil {
 			logger.Error("failed to index proposals.status_changed_by_id", "error", err)
 		}
+	}
+}
+
+// EnsureProposalSourceColumn adds proposals.source (how a proposal reached us:
+// "", "agent" or "cli") when it is missing. Additive only; errors are logged,
+// not fatal.
+func EnsureProposalSourceColumn(db *gorm.DB, logger *slog.Logger) {
+	if err := db.Exec("ALTER TABLE proposals ADD COLUMN IF NOT EXISTS source varchar(16) NOT NULL DEFAULT ''").Error; err != nil {
+		logger.Error("failed to add proposals.source", "error", err)
 	}
 }
 

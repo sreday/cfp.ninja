@@ -97,6 +97,21 @@ func validateCustomAnswers(answers map[string]interface{}, questions []models.Cu
 var linkedInURLRegex = regexp.MustCompile(`^https://(www\.)?linkedin\.com/in/[a-zA-Z0-9_-]+/?$`)
 
 // CreateProposalHandler creates a new proposal for an event
+// proposalSource says how a new proposal reached us: "cli" for the cfp
+// command-line tool (it names itself in X-CFP-Client), "agent" when the web
+// form was opened from a link prepared by a person's AI assistant (the page
+// passes on ?ref=agent), otherwise "" (the web form). Anything else a client
+// sends is dropped. It is a count for the organisers, not a security control.
+func proposalSource(r *http.Request, sent string) string {
+	if strings.EqualFold(strings.TrimSpace(r.Header.Get("X-CFP-Client")), "cli") {
+		return "cli"
+	}
+	if sent == "agent" {
+		return "agent"
+	}
+	return ""
+}
+
 func CreateProposalHandler(cfg *config.Config) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user := GetUserFromContext(r.Context())
@@ -295,6 +310,7 @@ func CreateProposalHandler(cfg *config.Config) http.HandlerFunc {
 		proposal.AttendanceConfirmed = false
 		proposal.AttendanceConfirmedAt = nil
 		proposal.OrganizerNotes = ""
+		proposal.Source = proposalSource(r, proposal.Source)
 
 		// Use a transaction with row-level locking to enforce the per-user
 		// per-event proposal limit atomically with creation.

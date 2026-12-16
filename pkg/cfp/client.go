@@ -96,6 +96,7 @@ func (c *Client) doRequest(method, path string, body interface{}) ([]byte, error
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
+	req.Header.Set("X-CFP-Client", "cli") // proposals sent this way are marked "cli" for the organisers
 
 	resp, err := c.HTTPClient.Do(req)
 	if err != nil {

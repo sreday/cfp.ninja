@@ -265,6 +265,7 @@ function renderProposalItem(proposal, event) {
                     <div class="d-flex flex-wrap gap-2 align-items-center">
                         <span class="badge ${statusInfo.class}">${escapeHtml(statusInfo.label)}</span>
                         ${status === 'accepted' && proposal.status_changed_by ? `<span class="small text-muted accepted-by">Accepted by ${escapeHtml(proposal.status_changed_by)}</span>` : ''}
+                        ${proposal.source === 'agent' ? '<span class="small text-muted">via AI assistant</span>' : proposal.source === 'cli' ? '<span class="small text-muted">via cfp command line</span>' : ''}
                         ${status === 'accepted' ? (proposal.attendance_confirmed
                             ? '<span class="badge bg-success">&#10003; Attendance Confirmed</span>'
                             : '<span class="badge bg-warning text-dark">&#9203; Awaiting Confirmation</span>'
@@ -348,6 +349,7 @@ function renderProposalModal(proposal) {
             <div class="mb-3">
                 <span class="badge ${statusInfo.class} me-2">${escapeHtml(statusInfo.label)}</span>
                 ${proposal.status === 'accepted' && proposal.status_changed_by ? `<span class="small text-muted me-2 accepted-by">Accepted by ${escapeHtml(proposal.status_changed_by)}</span>` : ''}
+                ${proposal.source === 'agent' ? '<span class="small text-muted me-2">via AI assistant</span>' : proposal.source === 'cli' ? '<span class="small text-muted me-2">via cfp command line</span>' : ''}
                 <span class="badge bg-light text-dark me-2">${escapeHtml(proposal.format)}</span>
                 <span class="badge bg-light text-dark me-2">${escapeHtml(String(proposal.duration))} min</span>
                 <span class="badge bg-light text-dark">${escapeHtml(proposal.level)}</span>
