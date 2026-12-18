@@ -28,9 +28,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
           integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
-    <!-- People with a browser see the loading spinner, not the plain-text page summary the server writes for crawlers
-         and for browsers without JavaScript (style.css: html.js .page-summary). -->
-    <script>document.documentElement.classList.add('js');</script>
+    <!-- People see a loading spinner, not the plain-text page summary the server writes for crawlers: style.css hides it
+         (.page-summary). No inline scripts here: the Content-Security-Policy blocks them. -->
     <link rel="stylesheet" href="/css/style.css">
 
     <!-- Favicon -->

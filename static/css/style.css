@@ -1912,10 +1912,15 @@ button.game-notch-gh:hover, .game-notch-home:hover { background: var(--border-li
 .speaker-photo-guide { position: absolute; left: 30%; top: 12%; width: 40%; height: 46%; border: 2px dashed rgba(255,255,255,.7); border-radius: 50% 50% 45% 45%; pointer-events: none; }
 .speaker-photo-zoom { max-width: 300px; }
 
-/* The server-written page summary (pkg/api/site.go) is for crawlers and browsers without JavaScript. With JavaScript
-   (html.js, set in index.html's head) people see a loading spinner in its place until the app mounts over it. */
-html.js .page-summary { display: none; }
-html.js #main-content:has(> .page-summary)::before {
+/* The server-written page summary (pkg/api/site.go) is for crawlers and browsers without JavaScript. It is hidden
+   from the first paint and people see a loading spinner in its place until the app mounts over it. Done in CSS because
+   the Content-Security-Policy blocks inline scripts, so a class set in index.html's head never arrives. */
+.page-summary { display: none; }
+@media (scripting: none) {
+    .page-summary { display: block; }
+    #main-content:has(> .page-summary)::before { display: none !important; }
+}
+#main-content:has(> .page-summary)::before {
     content: ""; display: block; width: 2rem; height: 2rem; margin: 3rem auto;
     border: .25em solid var(--bs-primary); border-right-color: transparent; border-radius: 50%;
     animation: spinner-border .75s linear infinite;
