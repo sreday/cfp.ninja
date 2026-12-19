@@ -195,7 +195,7 @@ function renderManageEventForm(container, event, countries = []) {
                                     <label for="timezone" class="form-label">Timezone</label>
                                     <select class="form-select" id="timezone" name="timezone">
                                         <option value="">Not set</option>
-                                        ${listTimezones().map(tz => `<option value="${escapeHtml(tz)}" ${event.timezone === tz ? 'selected' : ''}>${escapeHtml(tz)}</option>`).join('')}
+                                        ${listTimezones(event.timezone).map(tz => `<option value="${escapeHtml(tz)}" ${event.timezone === tz ? 'selected' : ''}>${escapeHtml(tz)}</option>`).join('')}
                                     </select>
                                     <div class="form-text">IANA name (e.g. <code>Europe/London</code>). Used to warn speakers submitting from far-away timezones.</div>
                                 </div>

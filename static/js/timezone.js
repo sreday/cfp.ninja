@@ -104,7 +104,17 @@ export function detectBrowserTimezone() {
     }
 }
 
-export function listTimezones() {
+// Every timezone a picker offers. Browsers list some zones under an old name
+// only (Chrome: Asia/Calcutta, not Asia/Kolkata), so the names we suggest per
+// country, and `saved` (the value already stored), are always added: a <select>
+// without the stored value silently falls back to "Not set" and saves that.
+export function listTimezones(saved = '') {
+    const zones = new Set([...browserTimezones(), ...Object.values(COUNTRY_TZ)]);
+    if (saved) zones.add(saved);
+    return [...zones].sort();
+}
+
+function browserTimezones() {
     if (typeof Intl.supportedValuesOf === 'function') {
         try { return Intl.supportedValuesOf('timeZone'); } catch (_) { /* fall through */ }
     }
