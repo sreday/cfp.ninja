@@ -88,7 +88,7 @@ function renderBoard(data) {
     } else if (githubEnabled()) {
         mine.innerHTML = `<p class="mb-2">Log in to put your score on the board.</p>${loginButton('Log in with GitHub')}
             <p class="small text-muted mt-2 mb-0">By logging in you accept the <a href="/terms">Terms &amp; Conditions</a>.</p>
-            <p class="small text-muted mt-2 mb-0">We use the login to keep bots out. It gives us no access to anything in your GitHub account. <a href="/terms#login">Details</a></p>`;
+            <p class="small text-muted mt-2 mb-0">We use the login to keep bots out. It gives us your email and name, but no access to anything in your GitHub account. <a href="/terms#login">Details</a></p>`;
     } else {
         mine.innerHTML = '';
     }
