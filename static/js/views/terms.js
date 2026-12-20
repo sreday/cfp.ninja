@@ -32,7 +32,7 @@ export function TermsView() {
                     <p>Accounts are created via third-party OAuth providers (currently GitHub and Google). You are responsible for maintaining the security of your third-party accounts. We do not store your passwords.</p>
 
                     <h3 id="login" class="h5 mt-4">What the login gives us, and what it does not</h3>
-                    <p><strong>Why we use it.</strong> We use the GitHub or Google login for one thing: to know who you are, so that your proposals belong to you and organisers can reach you.</p>
+                    <p><strong>Why we use it.</strong> We use the GitHub or Google login to keep bots out, and to know who you are, so that your proposals belong to you and organisers can reach you.</p>
                     <p><strong>What we receive.</strong> Your name, your email address, your profile picture, and the account's ID number, so that we recognise you next time. Nothing else.</p>
                     <p><strong>What we do not receive and cannot reach.</strong> Your code, your repositories (public or private), gists, issues, pull requests, organisations, files, mail, contacts, calendar or password. We cannot read them and we cannot change them. Nothing is ever posted in your name.</p>
                     <p><strong>How that is guaranteed.</strong> We ask GitHub for two read-only permissions, <code>read:user</code> and <code>user:email</code>, and Google for <code>email</code> and <code>profile</code>. None of them covers code or repositories. GitHub and Google show this list on their own screen before you agree, and they would show a new screen if a site ever asked for more: permissions cannot grow silently.</p>

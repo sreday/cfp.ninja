@@ -51,9 +51,9 @@ export function LoginView() {
                                 </div>
 
                                 <div class="login-why small text-muted mt-4 pt-3 border-top">
-                                    <p class="mb-2">We use the GitHub or Google login only to know who you are: your name, email address and profile picture.</p>
-                                    <p class="mb-2">It does not give us access to your code, repositories or anything else in your account. We cannot read them and we cannot change them.</p>
-                                    <p class="mb-0"><a href="/terms#login">What the login gives us, in our Terms</a></p>
+                                    <p class="mb-2">We use GitHub login to keep bots out.</p>
+                                    <p class="mb-2">It gives us no access to anything in your ${providers.includes('google') ? 'GitHub or Google' : 'GitHub'} account.</p>
+                                    <p class="mb-0"><a href="/terms#login">Details</a></p>
                                 </div>
                             `
                         }
