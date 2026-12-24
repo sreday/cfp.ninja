@@ -619,7 +619,7 @@ function attachFormHandlers(event, initialQuestionCount) {
 
     // Delete event
     deleteBtn?.addEventListener('click', async () => {
-        if (!confirm(`Are you sure you want to delete "${event.name}"? This cannot be undone.`)) {
+        if (!confirm(`Are you sure you want to delete "${event.name}"? You cannot undo this yourself. The event will be hidden from everybody, but it stays in our records until you ask us to erase it.`)) {
             return;
         }
 

@@ -89,6 +89,12 @@ func TestSendProposalStatusNotification_Accepted(t *testing.T) {
 	if msg.Subject != "Your proposal has been accepted!" {
 		t.Errorf("Subject = %q", msg.Subject)
 	}
+	// Co-speakers are told where their details came from.
+	for _, body := range []string{msg.HTML, msg.Text} {
+		if !strings.Contains(body, "Co-speakers:") || !strings.Contains(body, "https://cfp.ninja/terms") {
+			t.Errorf("no line for co-speakers:\n%s", body)
+		}
+	}
 }
 
 func TestSendProposalStatusNotification_Rejected(t *testing.T) {

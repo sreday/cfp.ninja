@@ -74,7 +74,7 @@ Before sending, the tool checks the file: title and abstract filled in, at least
 
 ## Speaker photos
 
-Every proposal submitted from 30 November 2026 needs a photo of each speaker. It must be a real, recent photo of that person: no logos, drawings or avatars. If the talk is accepted, the organisers turn the photo into the speaker headshot shown on the event's website and in its promotion; an AI image model draws the headshot again from the photo (new light, background and framing; small things such as the direction of the eyes can differ), so that all speakers of an event share one look. If you add co-speakers, you confirm they agreed to share their photos. Details: https://cfp.ninja/terms (section 20).
+Every proposal submitted from 30 November 2026 needs a photo of each speaker. It must be a real, recent photo of that person: no logos, drawings or avatars. If the talk is accepted, the organisers turn the photo into the speaker headshot shown on the event's website and in its promotion; an AI image model draws the headshot again from the photo (new light, background and framing; small things such as the direction of the eyes can differ), so that all speakers of an event share one look. If you add co-speakers, you confirm they agreed that you share their details and photo, and that they have seen the terms. Details: https://cfp.ninja/terms (section 20).
 
 ## Deadlines and what happens after you submit
 
@@ -89,7 +89,9 @@ Every proposal submitted from 30 November 2026 needs a photo of each speaker. It
 - Why log in at all: so that your proposals belong to you and only you can edit them. Nothing else.
 - What the organisers see: when you submit to an event, its organisers see your name, email, bio, photo and the proposal.
 - If your talk is accepted, the organisers may pass your details (name, email, company, job title, LinkedIn profile and talk) to the event's sponsors and partners, who may contact you. You can ask any of them to stop.
-- Your photo is used only to make your headshot, and only if your talk is accepted. You can withdraw it (section 20 of the terms).
+- Your photo is used only if your talk is accepted: for your headshot and the event's graphics. All speakers of an event share one look; if you have a reason against it, write to us (section 20 of the terms).
+- For some events, AI tools help rank the proposals, and a person decides. We may look at a speaker's public LinkedIn profile.
+- Deleting a proposal or a saved talk hides it from everybody; it stays in the site's records until you ask for it to be erased.
 - Conf42 events: speakers also get the Conf42 newsletter (the form says so; every issue has a link to stop it).
 - Optional emails can be switched off.
 - Full terms: https://cfp.ninja/terms

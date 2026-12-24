@@ -11,5 +11,7 @@ You can check the status on your dashboard:
 
 If you have any questions, reply to this email to reach the event organisers.
 
-Best regards,
+{{with .CoSpeakerTermsURL}}Co-speakers: the person who submitted this proposal gave us your details. How we use them, and your rights: {{.}}
+
+{{end}}Best regards,
 CFP.ninja

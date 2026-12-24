@@ -9,6 +9,7 @@
 <p>You can check the status on your dashboard:</p>
 <p><a href="{{.DashboardURL}}" style="display:inline-block;padding:10px 20px;background:#0d6efd;color:#fff;text-decoration:none;border-radius:4px">View Dashboard</a></p>
 <p>If you have any questions, reply to this email to reach the event organisers.</p>
-<p>Best regards,<br>CFP.ninja</p>
+{{with .CoSpeakerTermsURL}}<p style="font-size:13px;color:#666">Co-speakers: the person who submitted this proposal gave us your details. How we use them, and your rights: <a href="{{.}}">{{.}}</a></p>
+{{end}}<p>Best regards,<br>CFP.ninja</p>
 </body>
 </html>

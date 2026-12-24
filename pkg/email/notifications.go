@@ -32,6 +32,9 @@ type proposalStatusData struct {
 	EventName         string
 	DashboardURL      string
 	NeedsConfirmation bool
+	// CoSpeakerTermsURL: set when the mail also goes to co-speakers, whose
+	// details came from the submitter, not from them.
+	CoSpeakerTermsURL string
 }
 
 // attendanceConfirmedData is the template data for attendance confirmation emails.
@@ -139,11 +142,6 @@ func SendProposalStatusNotification(ncfg *NotifyConfig, proposal *models.Proposa
 		NeedsConfirmation: newStatus == models.ProposalStatusAccepted,
 	}
 
-	html, text, err := Render(tmplName, data)
-	if err != nil {
-		return fmt.Errorf("render %s: %w", tmplName, err)
-	}
-
 	// Build recipient lists
 	to := []string{primary.Email}
 	var cc []string
@@ -151,6 +149,14 @@ func SendProposalStatusNotification(ncfg *NotifyConfig, proposal *models.Proposa
 		if s.Email != primary.Email {
 			cc = append(cc, s.Email)
 		}
+	}
+	if len(cc) > 0 {
+		data.CoSpeakerTermsURL = ncfg.BaseURL + "/terms"
+	}
+
+	html, text, err := Render(tmplName, data)
+	if err != nil {
+		return fmt.Errorf("render %s: %w", tmplName, err)
 	}
 
 	// Organisers are NOT copied on acceptance emails: they hear about a speaker
@@ -178,8 +184,7 @@ func SendProposalStatusNotification(ncfg *NotifyConfig, proposal *models.Proposa
 	ncfg.Logger.Info("sent proposal status email",
 		"proposal_id", proposal.ID,
 		"status", string(newStatus),
-		"to", to,
-		"cc", cc,
+		"recipients", len(to)+len(cc),
 	)
 	return nil
 }
@@ -297,8 +302,8 @@ func SendAttendanceConfirmedNotification(ncfg *NotifyConfig, proposal *models.Pr
 	}
 
 	ncfg.Logger.Info("sent attendance confirmation email",
-		"to", to,
-		"cc", cc,
+		"event_id", event.ID,
+		"recipients", len(to)+len(cc),
 		"proposal_id", proposal.ID,
 	)
 	return nil
@@ -360,8 +365,8 @@ func SendEmergencyCancelNotification(ncfg *NotifyConfig, proposal *models.Propos
 	}
 
 	ncfg.Logger.Info("sent emergency cancel email",
-		"to", to,
-		"cc", cc,
+		"event_id", event.ID,
+		"recipients", len(to)+len(cc),
 		"proposal_id", proposal.ID,
 	)
 	return nil

@@ -82,9 +82,7 @@ type NoopSender struct {
 
 func (s *NoopSender) Send(_ context.Context, msg *Message) error {
 	s.Logger.Info("email send (noop)",
-		"to", msg.To,
-		"cc", msg.Cc,
-		"bcc", msg.Bcc,
+		"recipients", len(msg.To)+len(msg.Cc)+len(msg.Bcc),
 		"subject", msg.Subject,
 		"attachments", len(msg.Attachments),
 	)

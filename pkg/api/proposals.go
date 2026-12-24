@@ -658,6 +658,10 @@ func UpdateProposalHandler(cfg *config.Config) http.HandlerFunc {
 			encodeError(w, "Failed to reload proposal", http.StatusInternalServerError)
 			return
 		}
+		// Hide organizer notes from non-organizers
+		if !isOrganizer {
+			proposal.OrganizerNotes = ""
+		}
 		encodeResponse(w, r, proposal)
 	}
 }
@@ -929,6 +933,7 @@ func ConfirmAttendanceHandler(cfg *config.Config) http.HandlerFunc {
 
 		// Already confirmed — return current state (idempotent)
 		if proposal.AttendanceConfirmed {
+			proposal.OrganizerNotes = "" // the answer goes to the speaker
 			encodeResponse(w, r, proposal)
 			return
 		}
@@ -967,6 +972,7 @@ func ConfirmAttendanceHandler(cfg *config.Config) http.HandlerFunc {
 			})
 		}
 
+		proposal.OrganizerNotes = "" // the answer goes to the speaker
 		encodeResponse(w, r, proposal)
 	}
 }
@@ -1052,6 +1058,7 @@ func EmergencyCancelHandler(cfg *config.Config) http.HandlerFunc {
 			})
 		}
 
+		proposal.OrganizerNotes = "" // the answer goes to the speaker
 		encodeResponse(w, r, proposal)
 	}
 }

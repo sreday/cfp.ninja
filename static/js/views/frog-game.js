@@ -1729,7 +1729,7 @@ export function mountFrogGame(stage, opts = {}) {
     // the game's lettering (art v2): Fredoka, loaded once for the page
     if (!document.querySelector('link[data-fg-font]')) {
         const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.fgFont = '1';
-        l.href = 'https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap'; document.head.appendChild(l);
+        l.href = '/css/fredoka.css'; document.head.appendChild(l);
     }
     stage.innerHTML = `
         ${BEACH_SVG}

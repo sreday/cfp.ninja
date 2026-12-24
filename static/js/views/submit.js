@@ -435,6 +435,7 @@ export function renderSpeakerForm(index, user = null, event = null, photo = '', 
                     <h6>Speaker ${index + 1}</h6>
                     <button type="button" class="btn btn-sm btn-outline-danger remove-speaker">Remove</button>
                 </div>
+                <p class="form-text mt-0 mb-3">By adding a co-speaker you confirm that they agreed that you share their details with us, and that they have seen the <a href="/terms" target="_blank" rel="noopener">terms</a>.</p>
             ` : '<h6 class="mb-3">Primary Speaker</h6>'}
 
             <div class="row">

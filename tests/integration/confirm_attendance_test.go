@@ -3,6 +3,7 @@ package integration
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 )
@@ -35,6 +36,45 @@ func createAcceptedProposal(t *testing.T, suffix string) (uint, *ProposalRespons
 
 	updateProposalStatus(adminToken, proposal.ID, "accepted")
 	return event.ID, proposal
+}
+
+// setOrganizerNotes writes the organisers' private notes on a proposal.
+func setOrganizerNotes(t *testing.T, id uint) {
+	t.Helper()
+	resp := doPut(fmt.Sprintf("/api/v0/proposals/%d", id), map[string]interface{}{"organizer_notes": "between organisers"}, adminToken)
+	assertStatus(t, resp, http.StatusOK)
+	if !strings.Contains(readBody(resp), "between organisers") {
+		t.Fatal("the organiser does not get the notes back")
+	}
+}
+
+// The organisers' notes never reach the speaker: edit, confirm, confirm again, cancel.
+func TestOrganizerNotes_HiddenFromSpeaker(t *testing.T) {
+	eventID, accepted := createAcceptedProposal(t, "notes-hidden")
+	pending := createTestProposal(speakerToken, eventID, ProposalInput{
+		Title: "Pending Talk", Abstract: "Still open for edits.", Format: "talk", Duration: 30, Level: "intermediate",
+		Speakers: []Speaker{
+			{Name: "Speaker User", Email: "speaker@test.com", Bio: "Bio", Company: "Acme", JobTitle: "Dev", LinkedIn: "https://linkedin.com/in/speaker"},
+		},
+	})
+	setOrganizerNotes(t, accepted.ID)
+	setOrganizerNotes(t, pending.ID)
+
+	for _, step := range []struct {
+		path string
+		body map[string]interface{}
+	}{
+		{fmt.Sprintf("/api/v0/proposals/%d", pending.ID), map[string]interface{}{"title": "Pending Talk, edited"}},
+		{fmt.Sprintf("/api/v0/proposals/%d/confirm", accepted.ID), map[string]interface{}{}},
+		{fmt.Sprintf("/api/v0/proposals/%d/confirm", accepted.ID), map[string]interface{}{}},
+		{fmt.Sprintf("/api/v0/proposals/%d/emergency-cancel", accepted.ID), map[string]interface{}{}},
+	} {
+		resp := doPut(step.path, step.body, speakerToken)
+		assertStatus(t, resp, http.StatusOK)
+		if strings.Contains(readBody(resp), "between organisers") {
+			t.Errorf("%s shows the speaker the organisers' notes", step.path)
+		}
+	}
 }
 
 func TestConfirmAttendance_OwnerConfirmsAccepted(t *testing.T) {

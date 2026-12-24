@@ -1300,7 +1300,6 @@ func AddOrganizerHandler(cfg *config.Config) http.HandlerFunc {
 		cfg.Logger.Info("organizer added",
 			"event_id", event.ID,
 			"added_user_id", newOrganizer.ID,
-			"added_email", newOrganizer.Email,
 			"actor_id", user.ID,
 		)
 

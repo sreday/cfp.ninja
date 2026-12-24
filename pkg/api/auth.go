@@ -136,7 +136,7 @@ func AuthHandler(cfg *config.Config, next http.HandlerFunc) http.HandlerFunc {
 		if cfg.Insecure {
 			user, err := resolveInsecureUser(cfg)
 			if err != nil {
-				cfg.Logger.Error("insecure user not found", "email", cfg.InsecureUserEmail, "error", err.Error())
+				cfg.Logger.Error("insecure user not found", "error", err.Error())
 				encodeError(w, "Insecure user not found", http.StatusInternalServerError)
 				return
 			}

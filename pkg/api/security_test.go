@@ -43,6 +43,11 @@ func TestSecurityHeaders(t *testing.T) {
 		}
 	}
 
+	// Everything the pages load comes from our own site
+	if strings.Contains(csp, "http") {
+		t.Errorf("CSP lets another site in: %s", csp)
+	}
+
 	if rr.Code != http.StatusOK {
 		t.Errorf("expected status 200, got %d", rr.Code)
 	}

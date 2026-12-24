@@ -216,7 +216,8 @@ function renderDashboard(container, managing, submitted, me, talks) {
                     </div>
                     <div class="modal-body">
                         <p>Are you sure you want to delete the proposal "<strong id="deleteProposalTitle"></strong>"?</p>
-                        <p class="text-danger">This action cannot be undone.</p>
+                        <p class="text-danger">You cannot undo this yourself.</p>
+                        <p class="text-muted small mb-0">The proposal will be hidden from everybody, but it stays in our records until you ask us to erase it (<a href="/terms" target="_blank" rel="noopener">terms</a>, section 10).</p>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>

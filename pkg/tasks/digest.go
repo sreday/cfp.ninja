@@ -232,11 +232,11 @@ func sendAllDigests(ctx context.Context, db *gorm.DB, logger *slog.Logger, sende
 
 		if err := email.SendWeeklyDigest(ncfg, &org, activities); err != nil {
 			logger.Error("failed to send weekly digest",
-				"organizer", org.Email,
+				"organizer_id", org.ID,
 				"error", err,
 			)
 		} else {
-			logger.Info("sent weekly digest", "organizer", org.Email, "events", len(activities))
+			logger.Info("sent weekly digest", "organizer_id", org.ID, "events", len(activities))
 		}
 	}
 }

@@ -12,6 +12,7 @@ func TestRenderProposalAccepted(t *testing.T) {
 		EventName         string
 		DashboardURL      string
 		NeedsConfirmation bool
+		CoSpeakerTermsURL string
 	}{
 		SpeakerName:       "Jane Doe",
 		ProposalTitle:     "Building Reliable Systems",
@@ -48,9 +49,10 @@ func TestRenderProposalAccepted(t *testing.T) {
 
 func TestRenderProposalRejected(t *testing.T) {
 	data := struct {
-		SpeakerName   string
-		ProposalTitle string
-		EventName     string
+		SpeakerName       string
+		ProposalTitle     string
+		EventName         string
+		CoSpeakerTermsURL string
 	}{
 		SpeakerName:   "John Smith",
 		ProposalTitle: "Chaos Engineering 101",
@@ -71,14 +73,18 @@ func TestRenderProposalRejected(t *testing.T) {
 	if !strings.Contains(text, "DevOps Days 2026") {
 		t.Error("text missing event name")
 	}
+	if strings.Contains(html+text, "Co-speakers") {
+		t.Error("the co-speaker line shows on a talk without co-speakers")
+	}
 }
 
 func TestRenderProposalTentative(t *testing.T) {
 	data := struct {
-		SpeakerName   string
-		ProposalTitle string
-		EventName     string
-		DashboardURL  string
+		SpeakerName       string
+		ProposalTitle     string
+		EventName         string
+		DashboardURL      string
+		CoSpeakerTermsURL string
 	}{
 		SpeakerName:   "Alice",
 		ProposalTitle: "Observability Deep Dive",

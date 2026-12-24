@@ -57,8 +57,8 @@ export function TermsView() {
                     <p>We process your personal data on the following legal bases under Article 6 of the UK GDPR:</p>
                     <ul>
                         <li><strong>Contract (Art. 6(1)(b))</strong>: Processing your account and proposal data is necessary to provide the Platform service you have signed up for.</li>
-                        <li><strong>Legitimate interest (Art. 6(1)(f))</strong>: We process usage data and logs for security, fraud prevention, and service improvement. We have assessed that these interests do not override your rights and freedoms.</li>
-                        <li><strong>Consent (Art. 6(1)(a))</strong>: Where we send you optional notifications (e.g. weekly digest emails), you can opt out at any time. Speaker photos and their processing with AI image tools (section 20) are based on the consent you give by accepting these terms and adding the photo; you can withdraw it by removing the photo, as section 20 explains.</li>
+                        <li><strong>Legitimate interest (Art. 6(1)(f))</strong>: We process usage data and logs for security, fraud prevention, and service improvement. We have assessed that these interests do not override your rights and freedoms. Making speaker headshots with AI image tools (section 20) and publishing the talks given at our own events (section 21) also rest on our legitimate interests.</li>
+                        <li><strong>Consent (Art. 6(1)(a))</strong>: Where we send you optional notifications (e.g. weekly digest emails), you can opt out at any time.</li>
                     </ul>
 
                     <h2>7. How We Use Your Data</h2>
@@ -66,6 +66,7 @@ export function TermsView() {
                         <li>To create and maintain your account.</li>
                         <li>To allow you to submit, edit, and manage proposals.</li>
                         <li>To share your proposal data (including speaker name, email, biography, photo, and talk details) with the organisers of events you submit to.</li>
+                        <li>To choose talks: for some events, AI tools help rank the proposals, and a person decides. We may look at a speaker's public LinkedIn profile.</li>
                         <li>To pass the details of speakers whose talk is accepted to the event's sponsors and partners (section 8).</li>
                         <li>To turn speaker photos into event headshots with AI image tools, and to publish them with the talk on the event's website and promotion (section 20).</li>
                         <li>To send you the organiser's newsletter, when the form you submit says so. Every issue has a link to stop it.</li>
@@ -82,6 +83,7 @@ export function TermsView() {
                         <li><strong>Resend</strong>: To send transactional email notifications on our behalf.</li>
                         <li><strong>Stripe</strong>: To process payments for event listings (if applicable). Stripe acts as an independent controller for payment data.</li>
                         <li><strong>AI image processors</strong>: To edit speaker photos into event headshots (currently ElevenLabs, and the image models it provides). See section 20.</li>
+                        <li><strong>Other AI and software tools</strong>: To help rank proposals (section 7) and to prepare recordings, transcripts, articles and graphics (section 21).</li>
                     </ul>
 
                     <h2>9. International Data Transfers</h2>
@@ -90,7 +92,8 @@ export function TermsView() {
                     <h2>10. Data Retention</h2>
                     <ul>
                         <li><strong>Account data</strong>: Retained for as long as your account is active. If you delete your account, we will erase your personal data within 30 days, except where retention is required by law.</li>
-                        <li><strong>Proposal data</strong>: Retained for as long as the associated event exists on the Platform, or until you delete the proposal. A speaker photo on a proposal is kept with the rest of that proposal.</li>
+                        <li><strong>Proposal data</strong>: Kept in our records until you ask us to erase it. A speaker photo on a proposal is kept with the rest of that proposal.</li>
+                        <li><strong>Deleted proposals, events and saved talks</strong>: When you delete a proposal, an event or a saved talk, it is hidden from everybody on the Platform, but it stays in our records until you ask us to erase it. To have it erased, write to <a href="mailto:${email}">${email}</a>.</li>
                         <li><strong>Profile photo</strong>: Kept until you remove it from your speaker profile.</li>
                         <li><strong>Reports</strong>: Kept until the matter is closed.</li>
                         <li><strong>Server logs</strong>: Retained for up to 90 days.</li>
@@ -172,11 +175,17 @@ export function TermsView() {
                         <li><strong>AI processing.</strong> The headshot is made by an AI image model from your photo. It is a new picture, not a retouch: the model draws the portrait again, so that all speakers of an event share one look. It may relight the picture, replace the background, remove logos, lanyards and other branding, fix reflections on glasses, add detail to a low-quality photo, and extend the picture into a head-and-shoulders portrait. Small things can come out differently from your photo, such as the direction of your eyes or the angle of your head. The aim is always that you look like yourself, in your own clothing. The result is checked, by automated tools and by people, before it is published.</li>
                         <li><strong>Who processes it.</strong> We, the event organisers, and the AI image processors listed in section 8, which act on our or the organisers' behalf and only to make the headshot. Their own terms apply to how they handle the content they process.</li>
                         <li><strong>Only real photos.</strong> The photo must be a real, recent photo of the speaker it belongs to. No logos, drawings, avatars or someone else's picture.</li>
-                        <li><strong>Co-speakers.</strong> If you add co-speakers, you confirm that they agreed to share their photos for this purpose.</li>
-                        <li><strong>Your consent.</strong> By accepting these terms and adding a photo, you consent to this use, and to the AI-made headshot being published as your picture. Every speaker's photo is processed this way; photos are not published untouched. You can withdraw it by removing the photo from your profile, or by asking us or the event organisers to remove it from a proposal (see Contact). A headshot already published for an accepted talk is removed from the event's website on request.</li>
+                        <li><strong>Co-speakers.</strong> If you add co-speakers, you confirm that they agreed that you share their details and photo with us, and that they have seen these terms.</li>
+                        <li><strong>Why we do it, and your say.</strong> We do this because all speakers of an event share one look. Every speaker's photo is processed this way; photos are not published untouched. If you have a reason against it, write to us (see Contact) and we will look at it. You can remove the photo from your profile yourself, and you can ask us or the event organisers to remove it from a proposal. A headshot already published for an accepted talk is removed from the event's website on request.</li>
                     </ul>
 
-                    <h2>21. Contact</h2>
+                    <h2>21. Speaking at Our Own Events</h2>
+                    <p>This section is about our own events: SREday, LLMday, PLATFORMday and Conf42. It does not cover events run by other organisers.</p>
+                    <p>If you speak at our events, we record your talk or receive your recording, and publish the video, transcript, slides, your photo, name, job title, company and LinkedIn link on our websites and on YouTube. We use software, including AI tools, to improve the sound, write transcripts and articles about the talk, and make graphics and pictures from your photo. Some of these tools are run by companies in the United States.</p>
+                    <p>Our pages are open to search engines and AI assistants, and AI companies may use them, your talk included, to train their models.</p>
+                    <p>All this stays online until you ask us to take it down: write to <a href="mailto:${email}">${email}</a>. Basis: our legitimate interests in publishing the talks given at our events.</p>
+
+                    <h2>22. Contact</h2>
                     <p>${name}<br>
                     ${address}<br>
                     Email: <a href="mailto:${email}">${email}</a><br>

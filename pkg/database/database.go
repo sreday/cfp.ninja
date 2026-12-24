@@ -1,6 +1,7 @@
 package database
 
 import (
+	"log"
 	"os"
 	"strconv"
 	"time"
@@ -30,7 +31,14 @@ func InitDB(dsn string) (*gorm.DB, error) {
 	// those stale "SELECT *" plans failed with "cached plan must not change
 	// result type". Unprepared queries can't go stale.
 	db, err := gorm.Open(postgres.New(postgres.Config{DSN: dsn, PreferSimpleProtocol: true}), &gorm.Config{
-		Logger: logger.Default.LogMode(logLevel),
+		// GORM's default logger, but with the values left out of the SQL it
+		// prints for slow and failed queries: they hold people's details.
+		Logger: logger.New(log.New(os.Stdout, "\r\n", log.LstdFlags), logger.Config{
+			SlowThreshold:        200 * time.Millisecond,
+			LogLevel:             logLevel,
+			Colorful:             true,
+			ParameterizedQueries: true,
+		}),
 	})
 	if err != nil {
 		return nil, err
