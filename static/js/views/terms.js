@@ -76,7 +76,7 @@ export function TermsView() {
                     <h2>8. Data Sharing</h2>
                     <p>When you submit a proposal to an event, the event organiser(s) will be able to see your name, email address, biography, photo, and proposal content. This is fundamental to how a CFP platform operates.</p>
                     <p>If your talk is accepted, the event's organisers may pass your details (name, email address, company, job title, LinkedIn profile and talk) to that event's sponsors and partners, named on the event's website. They may use these details to contact you about their products and services. Once they have received your details, their own privacy policies apply, and you may ask any of them to stop at any time.</p>
-                    <p>We do not sell your personal data. Beyond the organisers, sponsors and partners above, we share data only with the following categories of third-party processors:</p>
+                    <p>Beyond the organisers, sponsors and partners above, we share data only with the following categories of third-party processors:</p>
                     <ul>
                         <li><strong>Hosting providers</strong>: To host the Platform and database.</li>
                         <li><strong>Resend</strong>: To send transactional email notifications on our behalf.</li>
