@@ -550,7 +550,10 @@ export function renderAcknowledgments(event) {
     if (event.is_online) {
         checks.push({ id: 'ack_online', label: 'I acknowledge that this is a 100% remote, online event' });
     }
-    checks.push({ id: 'ack_email', label: 'I acknowledge that if my talk is selected, the organizer will reach out to the email provided in my application' });
+    // Conf42 puts its speakers on its newsletter list: the existing tick says so (Marek, December 23 2026: no extra tick)
+    const conf42 = /^https?:\/\/([^\/]+\.)?conf42\.com(\/|$)/i.test(event.website || '');
+    checks.push({ id: 'ack_email', label: 'I acknowledge that if my talk is selected, the organizer will reach out to the email provided in my application'
+        + (conf42 ? ', and that I will receive the Conf42 newsletter' : '') });
 
     return `
         <div class="card mb-4">

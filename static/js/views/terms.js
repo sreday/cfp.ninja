@@ -16,7 +16,7 @@ export function TermsView() {
             <div class="row justify-content-center">
                 <div class="col-lg-8">
                     <h1>Terms &amp; Conditions</h1>
-                    <p class="text-muted">Last updated: 10 December 2026</p>
+                    <p class="text-muted">Last updated: 24 December 2026</p>
 
                     <h2>1. About Us</h2>
                     <p>CFP.ninja ("<strong>the Platform</strong>") is operated by <strong>${name}</strong>, a company registered in England and Wales (Company No. ${companyNo}), with its registered office at ${address} ("<strong>we</strong>", "<strong>us</strong>", "<strong>our</strong>").</p>
@@ -48,6 +48,7 @@ export function TermsView() {
                         <li><strong>Proposal data</strong>: Talk titles, abstracts, speaker biographies, speaker notes, and any other information you provide when submitting proposals.</li>
                         <li><strong>Speaker photos</strong>: A photo of each speaker, which is required with every proposal submitted from 30 November 2026, and an optional default photo saved with your speaker profile. See section 20.</li>
                         <li><strong>Event data</strong>: Event details you provide as an organiser, including event name, description, dates, location, and contact information.</li>
+                        <li><strong>Reports</strong>: What you write when you report an event page, and your email address if you choose to give it.</li>
                         <li><strong>Usage data</strong>: We log HTTP requests for security and debugging purposes, including IP addresses, timestamps, and request paths. These logs are retained for a limited period.</li>
                         <li><strong>Authentication data</strong>: A session cookie is stored in your browser to keep you logged in. We also store your OAuth provider ID (but not your password) to link your account.</li>
                     </ul>
@@ -65,14 +66,17 @@ export function TermsView() {
                         <li>To create and maintain your account.</li>
                         <li>To allow you to submit, edit, and manage proposals.</li>
                         <li>To share your proposal data (including speaker name, email, biography, photo, and talk details) with the organisers of events you submit to.</li>
+                        <li>To pass the details of speakers whose talk is accepted to the event's sponsors and partners (section 8).</li>
                         <li>To turn speaker photos into event headshots with AI image tools, and to publish them with the talk on the event's website and promotion (section 20).</li>
+                        <li>To send you the organiser's newsletter, when the form you submit says so. Every issue has a link to stop it.</li>
                         <li>To send you email notifications about proposal status changes and other platform activity.</li>
                         <li>To ensure the security and integrity of the Platform.</li>
                     </ul>
 
                     <h2>8. Data Sharing</h2>
                     <p>When you submit a proposal to an event, the event organiser(s) will be able to see your name, email address, biography, photo, and proposal content. This is fundamental to how a CFP platform operates.</p>
-                    <p>We do not sell your personal data. We share data only with the following categories of third-party processors:</p>
+                    <p>If your talk is accepted, the event's organisers may pass your details (name, email address, company, job title, LinkedIn profile and talk) to that event's sponsors and partners, named on the event's website. They may use these details to contact you about their products and services. Once they have received your details, their own privacy policies apply, and you may ask any of them to stop at any time.</p>
+                    <p>We do not sell your personal data. Beyond the organisers, sponsors and partners above, we share data only with the following categories of third-party processors:</p>
                     <ul>
                         <li><strong>Hosting providers</strong>: To host the Platform and database.</li>
                         <li><strong>Resend</strong>: To send transactional email notifications on our behalf.</li>
@@ -88,6 +92,7 @@ export function TermsView() {
                         <li><strong>Account data</strong>: Retained for as long as your account is active. If you delete your account, we will erase your personal data within 30 days, except where retention is required by law.</li>
                         <li><strong>Proposal data</strong>: Retained for as long as the associated event exists on the Platform, or until you delete the proposal. A speaker photo on a proposal is kept with the rest of that proposal.</li>
                         <li><strong>Profile photo</strong>: Kept until you remove it from your speaker profile.</li>
+                        <li><strong>Reports</strong>: Kept until the matter is closed.</li>
                         <li><strong>Server logs</strong>: Retained for up to 90 days.</li>
                     </ul>
 
@@ -118,6 +123,8 @@ export function TermsView() {
                         <li>You must not attempt to access other users' accounts or data.</li>
                         <li>You must not use the Platform for any unlawful purpose.</li>
                         <li>We reserve the right to suspend or deactivate accounts that violate these terms.</li>
+                        <li>Anyone can report an event page with the "Report this page" link at the bottom of it. We read every report.</li>
+                        <li>We may take down an event page that breaks these terms or the law. Its organisers still see the event and its proposals; nothing is deleted, and we can bring the page back.</li>
                     </ul>
 
                     <h2>14. Intellectual Property</h2>
@@ -162,11 +169,11 @@ export function TermsView() {
                     <p>From 30 November 2026, every proposal needs a photo of each speaker. You can save a default photo with your speaker profile, and it is filled in on every new proposal. Proposals submitted before that date are not affected.</p>
                     <ul>
                         <li><strong>What the photo is for.</strong> If your talk is accepted, the event's organisers turn your photo into the speaker headshot shown on the event's website and in its promotion (schedule, social media, slides and similar).</li>
-                        <li><strong>AI processing.</strong> To make the headshot, the photo is edited with AI image tools. The edit may relight it, remove the background, remove logos, lanyards and other branding, fix reflections on glasses, add detail to a low-quality photo, and extend the picture into a head-and-shoulders portrait. The aim is always to keep your face and clothing as they are. The result is checked, by automated tools and by people, before it is published.</li>
+                        <li><strong>AI processing.</strong> The headshot is made by an AI image model from your photo. It is a new picture, not a retouch: the model draws the portrait again, so that all speakers of an event share one look. It may relight the picture, replace the background, remove logos, lanyards and other branding, fix reflections on glasses, add detail to a low-quality photo, and extend the picture into a head-and-shoulders portrait. Small things can come out differently from your photo, such as the direction of your eyes or the angle of your head. The aim is always that you look like yourself, in your own clothing. The result is checked, by automated tools and by people, before it is published.</li>
                         <li><strong>Who processes it.</strong> We, the event organisers, and the AI image processors listed in section 8, which act on our or the organisers' behalf and only to make the headshot. Their own terms apply to how they handle the content they process.</li>
                         <li><strong>Only real photos.</strong> The photo must be a real, recent photo of the speaker it belongs to. No logos, drawings, avatars or someone else's picture.</li>
                         <li><strong>Co-speakers.</strong> If you add co-speakers, you confirm that they agreed to share their photos for this purpose.</li>
-                        <li><strong>Your consent.</strong> By accepting these terms and adding a photo, you consent to this use. You can withdraw it by removing the photo from your profile, or by asking us or the event organisers to remove it from a proposal (see Contact). A headshot already published for an accepted talk is removed from the event's website on request.</li>
+                        <li><strong>Your consent.</strong> By accepting these terms and adding a photo, you consent to this use, and to the AI-made headshot being published as your picture. Every speaker's photo is processed this way; photos are not published untouched. You can withdraw it by removing the photo from your profile, or by asking us or the event organisers to remove it from a proposal (see Contact). A headshot already published for an accepted talk is removed from the event's website on request.</li>
                     </ul>
 
                     <h2>21. Contact</h2>
