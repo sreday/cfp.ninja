@@ -342,7 +342,15 @@ var eventBodyTmpl = template.Must(template.New("event").Parse(`<div class="page-
                 <p>Event website: <a href="{{.Website}}">{{.Website}}</a></p>
 {{- end}}
                 <p class="text-muted small">{{.Sentence}}</p>
+                <p class="text-muted small"><a href="{{.ReportPath}}">Report this page</a></p>
             </div>`))
+
+// unavailableBody is all that a page taken down by the site's team says to
+// crawlers and to browsers without JavaScript.
+const unavailableBody = `<div class="page-summary py-3">
+                <h1 class="h3">` + PageUnavailable + `</h1>
+                <p><a href="/">See the open calls for papers</a></p>
+            </div>`
 
 type simplePage struct {
 	Meta pageMeta
@@ -420,13 +428,14 @@ var defaultMeta = pageMeta{
 
 func openCalls(db *gorm.DB, now time.Time) ([]models.Event, error) {
 	var events []models.Event
-	err := db.Where("cfp_status = ? AND cfp_open_at <= ? AND cfp_close_at >= ?", models.CFPStatusOpen, now, now).
+	err := livePages(db).Where("cfp_status = ? AND cfp_open_at <= ? AND cfp_close_at >= ?", models.CFPStatusOpen, now, now).
 		Order("cfp_close_at ASC, start_date ASC").Limit(maxListedCalls).Find(&events).Error
 	return events, err
 }
 
 // findPublicEvent finds a non-draft event by slug or by an old slug of a
-// renamed event.
+// renamed event. A page that is taken down is found too (TakenDownAt set):
+// the caller answers "not available" for it instead of "not found".
 func findPublicEvent(db *gorm.DB, slug string) (*models.Event, error) {
 	var event models.Event
 	err := db.Where("slug = ? AND cfp_status != ?", slug, models.CFPStatusDraft).First(&event).Error
@@ -500,7 +509,7 @@ func renderPage(cfg *config.Config, index []byte, urlPath string, now time.Time)
 	case strings.HasPrefix(urlPath, "/e/"):
 		rest := strings.TrimPrefix(urlPath, "/e/")
 		slug, sub, _ := strings.Cut(rest, "/")
-		if slug == "" || cfg.DB == nil || (sub != "" && sub != "submit" && sub != "submitted") {
+		if slug == "" || cfg.DB == nil || (sub != "" && sub != "submit" && sub != "submitted" && sub != "report") {
 			break
 		}
 		event, err := findPublicEvent(cfg.DB, slug)
@@ -512,11 +521,22 @@ func renderPage(cfg *config.Config, index []byte, urlPath string, now time.Time)
 			meta := pageMeta{Title: "Event not found | cfp.ninja", Description: defaultMeta.Description, NoIndex: true}
 			return http.StatusNotFound, injectPage(index, renderHead(meta), "")
 		}
+		if event.TakenDownAt != nil {
+			// taken down by the site's team: nothing about the event is said
+			meta := pageMeta{Title: PageUnavailable + " | cfp.ninja", Description: PageUnavailable + ".", NoIndex: true}
+			return http.StatusGone, injectPage(index, renderHead(meta), unavailableBody)
+		}
 		meta := pageMeta{
 			Title:       eventTitle(event, now),
 			Description: eventDescription(event, now),
 			Canonical:   base + "/e/" + event.Slug,
 			NoIndex:     sub != "",
+		}
+		if sub == "report" {
+			// the "Report this page" form: head only, the app shows the form
+			meta.Title = "Report this page: " + event.Name + " | cfp.ninja"
+			meta.Description = "Tell the cfp.ninja team what is wrong with this event page."
+			return http.StatusOK, injectPage(index, renderHead(meta), "")
 		}
 		if sub != "" {
 			// the submit pages need a login: head only, the app shows the form
@@ -531,6 +551,7 @@ func renderPage(cfg *config.Config, index []byte, urlPath string, now time.Time)
 			"Opens":      longDate(event.CFPOpenAt.In(eventZone(event))),
 			"State":      int(eventCallState(event, now)),
 			"SubmitPath": "/e/" + event.Slug + "/submit",
+			"ReportPath": "/e/" + event.Slug + "/report",
 			"Website":    safeWebsite(event.Website),
 			"Sentence":   SiteSentence,
 		})
@@ -569,6 +590,7 @@ Disallow: /dashboard
 Disallow: /proposals/
 Disallow: /login
 Disallow: /e/*/submit
+Disallow: /e/*/report
 
 Sitemap: %s/sitemap.xml
 `, SiteSentence, siteBase(cfg))
@@ -596,7 +618,7 @@ func SitemapHandler(cfg *config.Config) http.HandlerFunc {
 			set.URLs = append(set.URLs, sitemapURL{Loc: base + p})
 		}
 		var events []models.Event
-		if err := cfg.DB.Select("slug", "updated_at", "start_date").
+		if err := livePages(cfg.DB).Select("slug", "updated_at", "start_date").
 			Where("cfp_status != ?", models.CFPStatusDraft).
 			Order("start_date DESC").Limit(maxSitemapCalls).Find(&events).Error; err != nil {
 			cfg.Logger.Error("sitemap: failed to list events", "error", err)

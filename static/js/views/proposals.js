@@ -24,7 +24,8 @@ export async function ProposalsView({ id }) {
 
     try {
         const [event, proposalsResult] = await Promise.all([
-            API.getEvent(id),
+            // (a page the site's team has taken down is still its organisers' to work with)
+            API.getEvent(id).catch(() => API.getEventForOrganizer(id)),
             API.getEventProposals(id)
         ]);
 

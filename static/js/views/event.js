@@ -14,6 +14,7 @@ import {
     generateGoogleCalendarURL
 } from '../utils.js';
 import { renderCliCommand, attachCliCommandHandlers, buildSubmitCommand } from '../components/cli-command.js';
+import { showUnavailable, isUnavailable } from './report.js';
 
 export async function EventDetailView({ slug }) {
     const main = document.getElementById('main-content');
@@ -23,6 +24,10 @@ export async function EventDetailView({ slug }) {
         const event = await API.getEventBySlug(slug);
         renderEventDetail(main, event);
     } catch (error) {
+        if (isUnavailable(error)) {
+            showUnavailable(main); // taken down by the site's team
+            return;
+        }
         console.error('Error loading event:', error);
         showError(main, 'Event not found or failed to load.');
     }
@@ -130,6 +135,10 @@ function renderEventDetail(container, event) {
                     </div>
                 ` : ''}
             </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <a href="/e/${encodeURIComponent(event.slug)}/report" class="small text-muted text-decoration-none">Report this page</a>
         </div>
     `;
 

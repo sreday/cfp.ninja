@@ -146,6 +146,7 @@ function renderUserMenu(user) {
                 </li>
                 <li><a class="dropdown-item" href="/dashboard">Dashboard</a></li>
                 <li><a class="dropdown-item" href="/dashboard/events/new">Create Event</a></li>
+                ${user?.is_admin ? `<li><a class="dropdown-item" href="/dashboard/reports">Reports${user.reports_waiting > 0 ? ` (${Number(user.reports_waiting)})` : ''}</a></li>` : ''}
                 <li><hr class="dropdown-divider"></li>
                 <li><a class="dropdown-item" href="#" id="logout-btn">Logout</a></li>
             </ul>

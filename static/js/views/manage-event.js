@@ -104,6 +104,10 @@ function renderManageEventForm(container, event, countries = []) {
                     <button class="btn btn-outline-danger btn-sm" id="delete-event-btn">Delete Event</button>
                 </div>
 
+                ${event.taken_down_at ? `
+                    <div class="alert alert-warning">Taken down by the cfp.ninja team. <span class="d-inline-block">Nothing was deleted.</span></div>
+                ` : ''}
+
                 <form id="event-form">
                     ${(() => {
                         const config = getAppConfig();

@@ -21,6 +21,7 @@ import { StatsView } from './views/stats.js';
 import { TermsView } from './views/terms.js';
 import { LoginView } from './views/login.js';
 import { GameView } from './views/game.js';
+import { ReportPageView } from './views/report.js';
 
 // App configuration (populated on init)
 let appConfig = { auth_providers: ['github', 'google'] }; // defaults until fetched
@@ -78,7 +79,9 @@ export const API = {
         const json = await response.json();
 
         if (!response.ok) {
-            throw new Error(json.error || 'Request failed');
+            const error = new Error(json.error || 'Request failed');
+            error.status = response.status; // e.g. 410: a page that is taken down
+            throw error;
         }
 
         return json;
@@ -128,6 +131,23 @@ export const API = {
 
     deleteEvent(id) {
         return this.request('DELETE', `/events/${id}`);
+    },
+
+    // "Report this page" (anyone), and the site team's side of it
+    reportPage(slug, data) {
+        return this.request('POST', `/e/${encodeURIComponent(slug)}/report`, data);
+    },
+
+    getReports() {
+        return this.request('GET', '/reports');
+    },
+
+    removeReport(id) {
+        return this.request('DELETE', `/reports/${id}`);
+    },
+
+    setPageTakenDown(eventId, down) {
+        return this.request('PUT', `/events/${eventId}/takedown`, { down });
     },
 
     // My Events & Proposals (for dashboard)
@@ -530,12 +550,14 @@ async function init() {
         .add('/e/:slug', EventDetailView)
         .add('/e/:slug/submit', requireAuth(SubmitProposalView))
         .add('/e/:slug/submitted', requireAuth(SubmissionSuccessView))
+        .add('/e/:slug/report', ReportPageView)
         .add('/proposals/:id/edit', requireAuth(EditProposalView))
         .add('/dashboard', requireAuth(DashboardView))
         .add('/dashboard/proposals', requireAuth(DashboardView))
         .add('/dashboard/events', requireAuth(DashboardView))
         .add('/dashboard/defaults', requireAuth(DashboardView))
         .add('/dashboard/saved-talks', requireAuth(DashboardView))
+        .add('/dashboard/reports', requireAuth(DashboardView))
         .add('/dashboard/events/new', requireAuth(CreateEventView))
         .add('/dashboard/events/:id', requireAuth(ManageEventView))
         .add('/dashboard/events/:id/proposals', requireAuth(ProposalsView))

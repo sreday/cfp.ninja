@@ -133,6 +133,12 @@ func CreateProposalHandler(cfg *config.Config) http.HandlerFunc {
 			return
 		}
 
+		// A page the site's team has taken down takes no new proposals
+		if event.TakenDownAt != nil {
+			pageUnavailable(w)
+			return
+		}
+
 		if !event.IsCFPOpen() {
 			encodeError(w, "CFP is not accepting submissions", http.StatusBadRequest)
 			return

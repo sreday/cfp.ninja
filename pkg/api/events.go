@@ -56,7 +56,7 @@ func GetCountriesHandler(cfg *config.Config) http.HandlerFunc {
 		}
 
 		var countries []string
-		if err := cfg.DB.Model(&models.Event{}).
+		if err := livePages(cfg.DB.Model(&models.Event{})).
 			Distinct("country").
 			Where("country IS NOT NULL AND country != ''").
 			Order("country ASC").
@@ -87,7 +87,7 @@ func GetStatsHandler(cfg *config.Config) http.HandlerFunc {
 			UniqueCountries int64
 		}
 		var stats statsRow
-		if err := cfg.DB.Model(&models.Event{}).Select(`
+		if err := livePages(cfg.DB.Model(&models.Event{})).Select(`
 			COUNT(*) AS total_events,
 			COUNT(CASE WHEN cfp_status = ? THEN 1 END) AS cfp_open,
 			COUNT(CASE WHEN cfp_status IN (?,?,?) THEN 1 END) AS cfp_closed,
@@ -103,7 +103,7 @@ func GetStatsHandler(cfg *config.Config) http.HandlerFunc {
 
 		// Get unique tags
 		var allTags []string
-		if err := cfg.DB.Model(&models.Event{}).Distinct("tags").Pluck("tags", &allTags).Error; err != nil {
+		if err := livePages(cfg.DB.Model(&models.Event{})).Distinct("tags").Pluck("tags", &allTags).Error; err != nil {
 			cfg.Logger.Error("failed to query tags", "error", err)
 			encodeError(w, "Failed to load stats", http.StatusInternalServerError)
 			return
@@ -206,6 +206,9 @@ func ListEventsHandler(cfg *config.Config) http.HandlerFunc {
 
 		// Never show draft events in public listings
 		query = query.Where("cfp_status != ?", models.CFPStatusDraft)
+
+		// Nor pages the site's team has taken down
+		query = livePages(query)
 
 		// Search
 		if q := r.URL.Query().Get("q"); q != "" {
@@ -374,6 +377,10 @@ func GetEventBySlugHandler(cfg *config.Config) http.HandlerFunc {
 			}
 			return
 		}
+		if event.TakenDownAt != nil {
+			pageUnavailable(w)
+			return
+		}
 
 		sanitizeEventForPublic(&event)
 		encodeResponse(w, r, event)
@@ -399,6 +406,10 @@ func GetEventByIDHandler(cfg *config.Config) http.HandlerFunc {
 				cfg.Logger.Error("failed to query event by ID", "error", err, "id", id)
 				encodeError(w, "Failed to load event", http.StatusInternalServerError)
 			}
+			return
+		}
+		if event.TakenDownAt != nil {
+			pageUnavailable(w)
 			return
 		}
 
@@ -470,6 +481,7 @@ func CreateEventHandler(cfg *config.Config) http.HandlerFunc {
 		}
 		event := body.Event
 		freeCode := body.FreeCode
+		event.TakenDownAt = nil // set only by the site's team (SetEventTakedownHandler)
 
 		// Validate slug
 		if event.Slug == "" {

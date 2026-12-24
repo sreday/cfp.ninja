@@ -18,6 +18,7 @@ import {
 import { renderCliCommand, attachCliCommandHandlers, buildCreateCommand, buildSubmitCommand } from '../components/cli-command.js';
 import { listTimezones, detectBrowserTimezone } from '../timezone.js';
 import { renderPhotoField, attachPhotoField, getPhotoValue } from '../photo.js';
+import { reportsTabLabel, loadReportsTab } from './report.js';
 
 export async function DashboardView() {
     const main = document.getElementById('main-content');
@@ -83,7 +84,10 @@ function renderDashboard(container, managing, submitted, me, talks) {
 
     const hasOpenEvents = managing.some(e => e.cfp_status === 'open');
     const path = window.location.pathname;
-    const defaultTab = path === '/dashboard/proposals' ? 'proposals' :
+    // The site's team also gets a Reports tab ("Report this page" messages).
+    const isAdmin = !!me.is_admin;
+    const defaultTab = path === '/dashboard/reports' && isAdmin ? 'reports' :
+                       path === '/dashboard/proposals' ? 'proposals' :
                        path === '/dashboard/events' ? 'events' :
                        path === '/dashboard/defaults' ? 'defaults' :
                        path === '/dashboard/saved-talks' ? 'saved-talks' :
@@ -110,6 +114,11 @@ function renderDashboard(container, managing, submitted, me, talks) {
             <li class="nav-item" role="presentation">
                 <button class="nav-link${defaultTab === 'events' ? ' active' : ''}" id="events-tab" data-bs-toggle="tab" data-bs-target="#tab-events" type="button" role="tab">My Events</button>
             </li>
+            ${isAdmin ? `
+            <li class="nav-item" role="presentation">
+                <button class="nav-link${defaultTab === 'reports' ? ' active' : ''}" id="reports-tab" data-bs-toggle="tab" data-bs-target="#tab-reports" type="button" role="tab">${reportsTabLabel(me.reports_waiting || 0)}</button>
+            </li>
+            ` : ''}
         </ul>
         <div class="tab-content mt-3">
             <div class="tab-pane fade${defaultTab === 'proposals' ? ' show active' : ''}" id="tab-proposals" role="tabpanel">
@@ -171,6 +180,11 @@ function renderDashboard(container, managing, submitted, me, talks) {
                     })}
                 </div>
             </div>
+            ${isAdmin ? `
+            <div class="tab-pane fade${defaultTab === 'reports' ? ' show active' : ''}" id="tab-reports" role="tabpanel">
+                <div id="reports-container"></div>
+            </div>
+            ` : ''}
         </div>
 
         <!-- Proposal Detail Modal -->
@@ -317,10 +331,13 @@ function renderDashboard(container, managing, submitted, me, talks) {
             'proposals-tab':    '/dashboard/proposals',
             'saved-talks-tab':  '/dashboard/saved-talks',
             'defaults-tab':     '/dashboard/defaults',
+            'reports-tab':      '/dashboard/reports',
         };
         const path = pathMap[event.target.id] || '/dashboard';
         history.pushState(null, '', path);
+        if (event.target.id === 'reports-tab') loadReportsTab();
     });
+    if (isAdmin && defaultTab === 'reports') loadReportsTab();
 
     // Attach handlers for the two new tabs
     attachDefaultsHandlers(me);
@@ -704,6 +721,7 @@ function renderEventsList(events) {
                                 ${cfpStatus ? `
                                     <span class="cfp-status small ms-2">${escapeHtml(cfpStatus)}</span>
                                 ` : ''}
+                                ${event.taken_down ? '<div class="small text-danger mt-1">Taken down by the cfp.ninja team</div>' : ''}
                             </div>
                         </div>
                         <div class="mt-2">

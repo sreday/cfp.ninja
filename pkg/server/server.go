@@ -62,6 +62,7 @@ func SetupServer(staticHandler http.Handler, opts ...Option) (*config.Config, ht
 			&models.GameScore{},
 			&models.GameTrace{},
 			&models.EventSlugAlias{},
+			&models.EventReport{},
 		); err != nil {
 			return nil, nil, err
 		}
@@ -80,6 +81,9 @@ func SetupServer(staticHandler http.Handler, opts ...Option) (*config.Config, ht
 	EnsureUserPhotoColumn(db, cfg.Logger)
 	EnsureReadOnlyProposalColumns(db, cfg.Logger)
 	ApplyGameHumans(db, cfg.Logger)
+	EnsureEventReportsTable(db, cfg.Logger)
+	EnsureEventTakenDownColumn(db, cfg.Logger)
+	api.SetReportsReady(ReportsReady(db, cfg.Logger))
 
 	// Set Stripe API key once at startup (not per-request) to avoid data races
 	if cfg.StripeSecretKey != "" {
@@ -158,6 +162,17 @@ func RegisterRoutes(cfg *config.Config, mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v0/events", api.CorsHandler(cfg, writeLimiter.Middleware(api.AuthHandler(cfg, api.CreateEventHandler(cfg)))))
 	mux.HandleFunc("OPTIONS /api/v0/events", api.CorsHandler(cfg, func(w http.ResponseWriter, r *http.Request) {}))
 	mux.HandleFunc("GET /api/v0/e/{slug}", api.CorsHandler(cfg, readLimiter.Middleware(api.GetEventBySlugHandler(cfg))))
+
+	// "Report this page" (no login), and the site team's side of it: the list
+	// of reports, removing one, taking a page down and bringing it back
+	mux.HandleFunc("POST /api/v0/e/{slug}/report", api.CorsHandler(cfg, writeLimiter.Middleware(api.CreateEventReportHandler(cfg))))
+	mux.HandleFunc("OPTIONS /api/v0/e/{slug}/report", api.CorsHandler(cfg, func(w http.ResponseWriter, r *http.Request) {}))
+	mux.HandleFunc("GET /api/v0/reports", api.AuthCorsHandler(cfg, readLimiter.Middleware(api.ListEventReportsHandler(cfg))))
+	mux.HandleFunc("OPTIONS /api/v0/reports", api.CorsHandler(cfg, func(w http.ResponseWriter, r *http.Request) {}))
+	mux.HandleFunc("DELETE /api/v0/reports/{id}", api.AuthCorsHandler(cfg, writeLimiter.Middleware(api.DeleteEventReportHandler(cfg))))
+	mux.HandleFunc("OPTIONS /api/v0/reports/{id}", api.CorsHandler(cfg, func(w http.ResponseWriter, r *http.Request) {}))
+	mux.HandleFunc("PUT /api/v0/events/{id}/takedown", api.AuthCorsHandler(cfg, writeLimiter.Middleware(api.SetEventTakedownHandler(cfg))))
+	mux.HandleFunc("OPTIONS /api/v0/events/{id}/takedown", api.CorsHandler(cfg, func(w http.ResponseWriter, r *http.Request) {}))
 
 	// Auth endpoints - Google OAuth (rate limited)
 	mux.HandleFunc("/api/v0/auth/google", api.CorsHandler(cfg, authLimiter.Middleware(api.GoogleAuthHandler(cfg))))
@@ -323,6 +338,69 @@ func EnsureReadOnlyProposalColumns(db *gorm.DB, logger *slog.Logger) {
 			logger.Error("failed to grant proposal columns to the read-only login", "error", err)
 		}
 	}
+}
+
+// EnsureEventReportsTable creates the event_reports table ("Report this page"
+// messages) when it is missing. Production never runs the full auto-migrate,
+// so this one new table is created on its own at startup. Additive only: no
+// existing table, column, row or index is touched (the table has no foreign
+// key, so not even a lock on events). Errors are logged, not fatal: without
+// the table only reporting is off (ReportsReady).
+func EnsureEventReportsTable(db *gorm.DB, logger *slog.Logger) {
+	m := db.Migrator()
+	if m.HasTable(&models.EventReport{}) {
+		return
+	}
+	if err := m.CreateTable(&models.EventReport{}); err != nil {
+		logger.Error("failed to create event_reports", "error", err)
+		return
+	}
+	logger.Info("created event_reports")
+}
+
+// EnsureEventTakenDownColumn adds events.taken_down_at (set while the site's
+// team has a page taken down; NULL = live) when it is missing. Additive only:
+// one nullable column with no default, so no existing row is rewritten. It
+// waits at most five seconds for the table, so it can never queue behind a
+// long query and hold up the pages; the next start tries again. Errors are
+// logged, not fatal: without the column only takedowns are off (ReportsReady).
+func EnsureEventTakenDownColumn(db *gorm.DB, logger *slog.Logger) {
+	if db.Migrator().HasColumn(&models.Event{}, "taken_down_at") {
+		return
+	}
+	err := db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec("SET LOCAL lock_timeout = '5s'").Error; err != nil {
+			return err
+		}
+		return tx.Exec("ALTER TABLE events ADD COLUMN IF NOT EXISTS taken_down_at timestamptz").Error
+	})
+	if err != nil {
+		logger.Error("failed to add events.taken_down_at", "error", err)
+		return
+	}
+	logger.Info("added events.taken_down_at")
+}
+
+// ReportsReady says whether the table and the column above are both there.
+// Until they are, every page behaves as before and the report and takedown
+// routes answer "not available" (api.SetReportsReady). It also says in the log
+// how many other database logins can read event_reports, which holds the
+// reporters' optional email addresses: it should be none.
+func ReportsReady(db *gorm.DB, logger *slog.Logger) bool {
+	m := db.Migrator()
+	if !m.HasTable(&models.EventReport{}) || !m.HasColumn(&models.Event{}, "taken_down_at") {
+		logger.Error("reports and takedowns are off: event_reports or events.taken_down_at is missing")
+		return false
+	}
+	var others int64
+	if err := db.Raw(`SELECT COUNT(DISTINCT grantee) FROM information_schema.role_table_grants
+		WHERE table_schema = current_schema() AND table_name = 'event_reports'
+		AND grantee NOT IN (current_user, 'PUBLIC')`).Scan(&others).Error; err != nil {
+		logger.Warn("could not check who can read event_reports", "error", err)
+	} else {
+		logger.Info("reports and takedowns are on", "other_logins_reading_event_reports", others)
+	}
+	return true
 }
 
 // EnsureEventSlugAliasesTable creates the event_slug_aliases table (old /e/

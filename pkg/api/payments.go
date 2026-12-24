@@ -115,6 +115,12 @@ func CreateProposalCheckoutHandler(cfg *config.Config) http.HandlerFunc {
 			return
 		}
 
+		// No payment is taken for a page the site's team has taken down
+		if event.TakenDownAt != nil {
+			pageUnavailable(w)
+			return
+		}
+
 		if !event.CFPRequiresPayment {
 			encodeError(w, "This event does not require submission payment", http.StatusBadRequest)
 			return

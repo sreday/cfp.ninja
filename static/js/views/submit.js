@@ -13,6 +13,7 @@ import {
 import { renderCliCommand, attachCliCommandHandlers, buildSubmitYamlCommand, updateCliCommand } from '../components/cli-command.js';
 import { listTimezones, detectBrowserTimezone, bucket as tzBucket, diffHours, TZ_BUCKETS } from '../timezone.js';
 import { renderPhotoField, attachPhotoField, getPhotoValue } from '../photo.js';
+import { showUnavailable, isUnavailable } from './report.js';
 
 // The signed-in user's profile with its photo, for the primary speaker.
 let profileMe = null;
@@ -68,6 +69,10 @@ export async function SubmitProposalView({ slug }) {
 
         renderSubmitForm(main, event, myProposalCount, maxProposals, savedTalks || []);
     } catch (error) {
+        if (isUnavailable(error)) {
+            showUnavailable(main); // taken down by the site's team
+            return;
+        }
         console.error('Error loading event:', error);
         showError(main, 'Event not found or failed to load.');
     }

@@ -85,6 +85,13 @@ type Event struct {
 
 	CreatedByID *uint `gorm:"index;constraint:OnDelete:SET NULL" json:"created_by_id"` // Pointer to allow NULL when creator is deleted
 
+	// TakenDownAt is set while the site's team has the page taken down after a
+	// report (nil = live). The page is then hidden from everyone but its
+	// organisers; nothing is deleted. Read-only for GORM ("->"): creating or
+	// saving an event never writes it, only the takedown action does, with its
+	// own statement (api.SetEventTakedownHandler).
+	TakenDownAt *time.Time `gorm:"->" json:"taken_down_at,omitempty"`
+
 	// Co-organizers (many-to-many)
 	Organizers []User `gorm:"many2many:event_organizers;" json:"organizers,omitempty"`
 }

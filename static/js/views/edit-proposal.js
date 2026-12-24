@@ -11,6 +11,7 @@ import {
 } from '../utils.js';
 import { renderSpeakerForm, renderCustomQuestion, attachLinkedInBlurCheck } from './submit.js';
 import { attachPhotoField, getPhotoValue } from '../photo.js';
+import { showUnavailable, isUnavailable } from './report.js';
 
 export async function EditProposalView({ id }) {
     const main = document.getElementById('main-content');
@@ -27,6 +28,10 @@ export async function EditProposalView({ id }) {
         const event = await API.getEvent(proposal.event_id);
         renderEditForm(main, proposal, event);
     } catch (error) {
+        if (isUnavailable(error)) {
+            showUnavailable(main); // the event's page was taken down by the site's team
+            return;
+        }
         console.error('Error loading proposal:', error);
         showError(main, 'Proposal not found or failed to load.');
     }

@@ -21,6 +21,7 @@ Open source call for papers platform: a simple, self-hosted alternative to Sessi
 - Weekly digest emails for organisers
 - Export proposals to CSV
 - Stripe payment integration for event/submission fees
+- "Report this page" on every event page, and a takedown switch for the site's team
 - Dark mode with system preference detection
 - **CLI tool** for submitting proposals from the terminal
 
@@ -436,6 +437,8 @@ For example, with `BASE_URL=https://cfp.example.com` and `EMAIL_SUBDOMAIN=update
 | `SYNC_INTERVAL` | `1h` | Event sync interval as Go duration (e.g. `30m`, `2h`) |
 | `AUTO_ORGANISERS_IDS` | — | Comma-separated user IDs. **Sync is disabled if unset** |
 
+The same user IDs are the **site's team**: they see the Reports tab in the dashboard (see "Reports and takedowns").
+
 ### Validation
 
 The API enforces the following rules on event dates:
@@ -472,6 +475,22 @@ heroku config:set BASE_URL=https://your-app.herokuapp.com
 git push heroku main
 ```
 
+## Reports and takedowns
+
+Anyone can publish an event page, so every event page has a **Report this page** link (`/e/{slug}/report`): a short form with what is wrong and, optionally, the reporter's email address for a reply. No login and no CAPTCHA; the form is kept in check by a field people never see, by limits per sender (5 an hour, 2 a day about one page) and per page (20), and by a cap of 200 reports a day. The report's text and the address are stored in the `event_reports` table and are never logged.
+
+The site's team (the users in `AUTO_ORGANISERS_IDS`) reads the reports under **Dashboard > Reports**, with the number waiting in the user menu. From there one press takes a page down, one brings it back, and a report that is dealt with is removed for good.
+
+A page that is taken down (`events.taken_down_at`):
+
+- answers `410 Gone` with "This page is not available", as a page and in the API;
+- is left out of the event list, the stats and countries, the home page summary, `sitemap.xml` and `llms.txt`;
+- takes no new proposals and no new reports;
+- stays with its organisers: they see it in their dashboard with the line "Taken down by the cfp.ninja team", and can still edit it and read its proposals;
+- is never recreated or brought back by the event sync.
+
+Nothing is deleted. The table and the column are added at startup by `EnsureEventReportsTable` and `EnsureEventTakenDownColumn` (no auto-migrate needed); if either step fails, the site runs as before and only reports and takedowns are off.
+
 ## API Documentation
 
 All API endpoints are prefixed with `/api/v0/`.
@@ -482,6 +501,12 @@ All API endpoints are prefixed with `/api/v0/`.
 - `GET /api/v0/events` - List events with search/filters/pagination
 - `GET /api/v0/e/{slug}` - Get event by slug
 - `GET /api/v0/events/{id}` - Get event by ID
+- `POST /api/v0/e/{slug}/report` - Report an event page (`{"reason": "...", "contact": "optional email"}`)
+
+### Reports and takedowns (site's team only)
+- `GET /api/v0/reports` - List the reports and the pages that are taken down
+- `DELETE /api/v0/reports/{id}` - Remove a report
+- `PUT /api/v0/events/{id}/takedown` - Take a page down or bring it back (`{"down": true}` / `{"down": false}`)
 
 ### Authentication
 - `GET /api/v0/auth/github` - Start GitHub OAuth flow (recommended)

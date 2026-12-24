@@ -15,6 +15,12 @@ Written for people and for AI assistants helping someone find a call for papers,
 
 {{OPEN_CALLS}}
 
+## Reporting a page
+
+- Every event page has a "Report this page" link at the bottom. It opens a short form at https://cfp.ninja/e/<event-slug>/report
+- The form asks what is wrong and, only for a reply, an email address (optional). No login is needed.
+- The cfp.ninja team reads every report and can take a page down. A page that is taken down says "This page is not available" and is left out of the lists above.
+
 ## Submitting a talk on the website
 
 1. Open the event's page and press "Submit".

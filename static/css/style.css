@@ -1294,6 +1294,20 @@ a:hover {
     white-space: pre-wrap;
 }
 
+/* "Report this page" (views/report.js): the field people never see and only form bots fill, and a report in the
+   team's list, whose text or address may be one long unbroken string. */
+.report-extra {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.report-item {
+    overflow-wrap: anywhere;
+}
+
 .font-size-1 {
     font-size: 1rem;
 }

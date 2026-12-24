@@ -627,6 +627,12 @@ func GetMeHandler(cfg *config.Config) http.HandlerFunc {
 			me["photo"] = photo
 			me["has_photo"] = photo != ""
 		}
+		// The site's team also learns how many page reports are waiting
+		// (takedown.go); nobody else gets either field.
+		if IsSiteAdmin(cfg, user.ID) {
+			me["is_admin"] = true
+			me["reports_waiting"] = waitingReports(cfg)
+		}
 		encodeResponse(w, r, me)
 	}
 }
@@ -714,6 +720,7 @@ func GetMyEventsHandler(cfg *config.Config) http.HandlerFunc {
 			CFPStatus     string    `json:"cfp_status"`
 			ProposalCount int64     `json:"proposal_count"`
 			IsPaid        bool      `json:"is_paid"`
+			TakenDown     bool      `json:"taken_down,omitempty"` // by the site's team: hidden from the public, kept here
 		}
 
 		type MyProposal struct {
@@ -772,6 +779,7 @@ func GetMyEventsHandler(cfg *config.Config) http.HandlerFunc {
 				CFPStatus:     string(e.CFPStatus),
 				ProposalCount: proposalCounts[e.ID],
 				IsPaid:        e.IsPaid,
+				TakenDown:     e.TakenDownAt != nil,
 			})
 		}
 
