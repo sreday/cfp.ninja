@@ -450,8 +450,21 @@ func GetEventForOrganizerHandler(cfg *config.Config) http.HandlerFunc {
 			return
 		}
 
+		event.Organizers = organizerRefs(event.Organizers)
 		encodeResponse(w, r, event)
 	}
+}
+
+// organizerRefs keeps what the site needs of each co-organiser (id, name, email)
+// for a response; the rest of the account stays on the server.
+func organizerRefs(users []models.User) []models.User {
+	refs := make([]models.User, 0, len(users))
+	for _, u := range users {
+		ref := models.User{Name: u.Name, Email: u.Email}
+		ref.ID = u.ID
+		refs = append(refs, ref)
+	}
+	return refs
 }
 
 // CreateEventHandler creates a new event
@@ -481,6 +494,8 @@ func CreateEventHandler(cfg *config.Config) http.HandlerFunc {
 		}
 		event := body.Event
 		freeCode := body.FreeCode
+		event.Model = gorm.Model{} // id and dates are the server's
+		event.Organizers = nil     // co-organisers are added one by one (AddOrganizerHandler), never with the event
 		event.TakenDownAt = nil // set only by the site's team (SetEventTakedownHandler)
 
 		// Validate slug
@@ -611,7 +626,7 @@ func CreateEventHandler(cfg *config.Config) http.HandlerFunc {
 			return
 		}
 
-		if err := cfg.DB.Create(&event).Error; err != nil {
+		if err := cfg.DB.Omit(clause.Associations).Create(&event).Error; err != nil {
 			var pgErr *pgconn.PgError
 			if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 				encodeError(w, "Slug already exists", http.StatusConflict)
@@ -859,6 +874,7 @@ func UpdateEventHandler(cfg *config.Config) http.HandlerFunc {
 			return
 		}
 
+		event.Organizers = organizerRefs(event.Organizers)
 		encodeResponse(w, r, event)
 	}
 }
@@ -1013,6 +1029,7 @@ func UpdateCFPStatusHandler(cfg *config.Config) http.HandlerFunc {
 			"actor_id", user.ID,
 		)
 
+		event.Organizers = organizerRefs(event.Organizers)
 		encodeResponse(w, r, event)
 	}
 }

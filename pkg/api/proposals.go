@@ -316,6 +316,7 @@ func CreateProposalHandler(cfg *config.Config) http.HandlerFunc {
 		proposal.AttendanceConfirmed = false
 		proposal.AttendanceConfirmedAt = nil
 		proposal.OrganizerNotes = ""
+		proposal.StatusChangedByID = nil
 		proposal.Source = proposalSource(r, proposal.Source)
 
 		// Use a transaction with row-level locking to enforce the per-user
