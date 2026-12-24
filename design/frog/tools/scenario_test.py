@@ -86,7 +86,9 @@ def main():
         if sec(3):
             # 5. fruit in the flame pops in two roasted halves, each half in two again, and the quarters into juice
             fresh(g); g.js("frogPlay.breath({seconds: 1.5, wide: 2}); frogPlay.drop('fruit:orange', 600, 260); frogPlay.drop('fruit:watermelon', 720, 240); frogPlay.drop('fruit:apple', 500, 230)")
-            sts = hold(g, 640, 200, 0.45, every=0.05); mid = sts[-1]
+            sts = hold(g, 640, 200, 0.45, every=0.05); mid = sts[-1]; t5 = time.time()
+            # (the same late first pop as in 5b: the breath stays aimed until the fruit has popped, 0.4 s more at most)
+            while mid['fruits'] and time.time() - t5 < 0.4: mid = hold(g, 640, 200, 0.05, every=0.05)[-1]
             check('first pop: no whole fruit left, two roasted halves each', len(mid['fruits']) == 0 and mid['pieces'] == 6 and mid['roastedPieces'] == 6, (len(mid['fruits']), mid['pieces'], mid['roastedPieces']))
             g.shot(os.path.join(a.out, 'roasted.png'))
             sts = hold(g, 640, 260, 0.9, every=0.05); n = [s['pieces'] for s in sts]
@@ -99,8 +101,14 @@ def main():
             # 5b. a cloud turns cut pieces digital; they come back roasted
             fresh(g); g.js("frogPlay.breath({seconds: 0.5, wide: 2}); frogPlay.drop('fruit:watermelon', 640, 240)")
             hold(g, 640, 200, 0.45, every=0.05)
-            # the cloud goes where the pieces are (under load they drift further in the hold; one fell out of reach, 2026-11-22)
-            pc = g.state()['pieceXY']; cx = sum(p[0] for p in pc) / max(len(pc), 1); cy = sum(p[1] for p in pc) / max(len(pc), 1)
+            # the cloud goes where the pieces are (under load they drift further in the hold; one fell out of reach, 2026-11-22).
+            # On a page that has just loaded, the first flame costs one long frame (about 115 ms, measured in the page
+            # 2026-12-24), so the fruit pops 0.51 s after the drop, not 0.34 s: the hold could end before there were any
+            # pieces, the cloud went to the corner of the canvas, and the check stopped 7 ships in a row.
+            # Wait for the pieces before the cloud is placed; no pieces after 2 s is still a FAIL below.
+            pc = g.state()['pieceXY']; t5 = time.time()
+            while not pc and time.time() - t5 < 2: time.sleep(0.02); pc = g.state()['pieceXY']
+            cx = sum(p[0] for p in pc) / max(len(pc), 1); cy = sum(p[1] for p in pc) / max(len(pc), 1)
             cb = json.loads(g.js("JSON.stringify((r => [r.left, r.top])(document.querySelector('.fg-canvas').getBoundingClientRect()))"))
             g.js(f"frogPlay.cloud({cx - cb[0]:.0f}, {cy - cb[1]:.0f})"); time.sleep(0.3); st = g.state()
             check('pieces in a cloud turn digital, and are not copied', st['pieces'] in (2, 4) and st['hackedPieces'] == st['pieces'], (st['pieces'], st['hackedPieces']))
