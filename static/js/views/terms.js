@@ -16,7 +16,7 @@ export function TermsView() {
             <div class="row justify-content-center">
                 <div class="col-lg-8">
                     <h1>Terms &amp; Conditions</h1>
-                    <p class="text-muted">Last updated: 24 December 2026</p>
+                    <p class="text-muted">Last updated: 25 December 2026</p>
 
                     <h2>1. About Us</h2>
                     <p>CFP.ninja ("<strong>the Platform</strong>") is operated by <strong>${name}</strong>, a company registered in England and Wales (Company No. ${companyNo}), with its registered office at ${address} ("<strong>we</strong>", "<strong>us</strong>", "<strong>our</strong>").</p>
@@ -66,7 +66,7 @@ export function TermsView() {
                         <li>To create and maintain your account.</li>
                         <li>To allow you to submit, edit, and manage proposals.</li>
                         <li>To share your proposal data (including speaker name, email, biography, photo, and talk details) with the organisers of events you submit to.</li>
-                        <li>To choose talks: for some events, AI tools help rank the proposals, and a person decides. We may look at a speaker's public LinkedIn profile.</li>
+                        <li>To choose talks: for some events, AI tools score the proposals on their content, without seeing who sent them, and a person decides. We may note whether you have spoken at our events before and whether your company is a client or possible client of an event's sponsor; this does not change the score. We may look at a speaker's public LinkedIn profile.</li>
                         <li>To pass the details of speakers whose talk is accepted to the event's sponsors and partners (section 8).</li>
                         <li>To turn speaker photos into event headshots with AI image tools, and to publish them with the talk on the event's website and promotion (section 20).</li>
                         <li>To send you the organiser's newsletter, when the form you submit says so. Every issue has a link to stop it.</li>
@@ -93,6 +93,7 @@ export function TermsView() {
                     <ul>
                         <li><strong>Account data</strong>: Retained for as long as your account is active. If you delete your account, we will erase your personal data within 30 days, except where retention is required by law.</li>
                         <li><strong>Proposal data</strong>: Kept in our records until you ask us to erase it. A speaker photo on a proposal is kept with the rest of that proposal.</li>
+                        <li><strong>Scores, notes and unused headshots</strong>: Deleted within 30 days after the event.</li>
                         <li><strong>Deleted proposals, events and saved talks</strong>: When you delete a proposal, an event or a saved talk, it is hidden from everybody on the Platform, but it stays in our records until you ask us to erase it. To have it erased, write to <a href="mailto:${email}">${email}</a>.</li>
                         <li><strong>Profile photo</strong>: Kept until you remove it from your speaker profile.</li>
                         <li><strong>Reports</strong>: Kept until the matter is closed.</li>
@@ -171,7 +172,7 @@ export function TermsView() {
                     <h2>20. Speaker Photos and AI Processing</h2>
                     <p>From 30 November 2026, every proposal needs a photo of each speaker. You can save a default photo with your speaker profile, and it is filled in on every new proposal. Proposals submitted before that date are not affected.</p>
                     <ul>
-                        <li><strong>What the photo is for.</strong> If your talk is accepted, the event's organisers turn your photo into the speaker headshot shown on the event's website and in its promotion (schedule, social media, slides and similar).</li>
+                        <li><strong>What the photo is for.</strong> The event's organisers turn your photo into the speaker headshot shown on the event's website and in its promotion (schedule, social media, slides and similar). They may make your headshot while talks are being chosen. It is published only if your talk is accepted.</li>
                         <li><strong>AI processing.</strong> The headshot is made by an AI image model from your photo. It is a new picture, not a retouch: the model draws the portrait again, so that all speakers of an event share one look. It may relight the picture, replace the background, remove logos, lanyards and other branding, fix reflections on glasses, add detail to a low-quality photo, and extend the picture into a head-and-shoulders portrait. Small things can come out differently from your photo, such as the direction of your eyes or the angle of your head. The aim is always that you look like yourself, in your own clothing. The result is checked, by automated tools and by people, before it is published.</li>
                         <li><strong>Who processes it.</strong> We, the event organisers, and the AI image processors listed in section 8, which act on our or the organisers' behalf and only to make the headshot. Their own terms apply to how they handle the content they process.</li>
                         <li><strong>Only real photos.</strong> The photo must be a real, recent photo of the speaker it belongs to. No logos, drawings, avatars or someone else's picture.</li>

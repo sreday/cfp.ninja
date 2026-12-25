@@ -490,6 +490,16 @@ func SyncConf42Metadata(db *gorm.DB, logger *slog.Logger, meta *conf42.Metadata,
 			continue
 		}
 		if found {
+			// The CFP used to close 28 days before by default. An open one
+			// still on that default moves; a date set by hand stays.
+			if closeAt := conf42CloseAt(eventDate); existing.CFPCloseAt.Equal(eventDate.AddDate(0, 0, -28).Add(23*time.Hour+59*time.Minute)) &&
+				!existing.CFPCloseAt.Equal(closeAt) && closeAt.After(now) {
+				if err := db.Model(&existing).Update("cfp_close_at", closeAt).Error; err != nil {
+					logger.Error("failed to move the cfp closing date", "slug", slug, "error", err)
+				} else {
+					logger.Info("cfp now closes a month before the event", "slug", slug, "closes", closeAt.Format("2006-01-02"))
+				}
+			}
 			diff := changedFields(existing, eventName, description, conf42Logo, conf42ContactEmail, eventDate, eventDate, true)
 			website := fmt.Sprintf("https://www.conf42.com/%s", entry.ShortURL)
 			if existing.Website != website {
@@ -526,7 +536,7 @@ func SyncConf42Metadata(db *gorm.DB, logger *slog.Logger, meta *conf42.Metadata,
 		}
 
 		cfpOpenAt := today
-		cfpCloseAt := time.Date(eventDate.Year(), eventDate.Month(), eventDate.Day()-28, 23, 59, 0, 0, time.UTC)
+		cfpCloseAt := conf42CloseAt(eventDate)
 		if cfpCloseAt.Before(now) {
 			cfpCloseAt = time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 0, 0, time.UTC)
 		}
@@ -935,4 +945,11 @@ func resolveURL(basePath, relativeURL string) string {
 	}
 
 	return base.ResolveReference(rel).String()
+}
+
+// conf42CloseAt is when a Conf42 CFP closes: the same day one month before
+// the event (the month's last day when it has no such day), 23:59 UTC.
+func conf42CloseAt(event time.Time) time.Time {
+	last := time.Date(event.Year(), event.Month(), 0, 0, 0, 0, 0, time.UTC).Day()
+	return time.Date(event.Year(), event.Month()-1, min(event.Day(), last), 23, 59, 0, 0, time.UTC)
 }

@@ -288,3 +288,14 @@ func TestConf42EntryHasCFP(t *testing.T) {
 		t.Error("cfp: false must not have a CFP")
 	}
 }
+
+func TestConf42ClosesOneMonthBefore(t *testing.T) {
+	for event, want := range map[string]string{
+		"2027-02-04": "2027-01-04", "2027-01-21": "2026-12-21", "2027-03-31": "2027-02-28", "2028-03-30": "2028-02-29", "2027-05-31": "2027-04-30",
+	} {
+		d, _ := time.Parse("2006-01-02", event)
+		if got := conf42CloseAt(d).Format("2006-01-02 15:04"); got != want+" 23:59" {
+			t.Errorf("%s closes %s, want %s", event, got, want)
+		}
+	}
+}
