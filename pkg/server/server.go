@@ -221,6 +221,9 @@ func RegisterRoutes(cfg *config.Config, mux *http.ServeMux) {
 
 	mux.HandleFunc("POST /api/v0/webhooks/stripe", writeLimiter.Middleware(api.StripeWebhookHandler(cfg)))
 
+	// Snort accepts the ticked talks of a Conf42 event (its own key)
+	mux.HandleFunc("POST /api/v0/lineup/accept", writeLimiter.Middleware(api.AcceptLineupHandler(cfg)))
+
 	// cors is a shorthand for the common CORS preflight handler
 	cors := func(w http.ResponseWriter, r *http.Request) {}
 

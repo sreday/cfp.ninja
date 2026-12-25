@@ -52,6 +52,7 @@ type Config struct {
 	SubmissionListingFee         int    // cents, default 100
 	SubmissionListingFeeCurrency string // e.g. "usd"
 	FreeListingCode              string // shared bypass code for free event listings; empty = disabled
+	LineupAcceptKey              string // Snort's key for accepting a Conf42 lineup; empty = disabled
 
 	// Email (Resend)
 	ResendAPIKey string
@@ -383,6 +384,7 @@ func InitConfig() (*Config, error) {
 		SubmissionListingFee:         submissionListingFee,
 		SubmissionListingFeeCurrency: submissionListingFeeCurrency,
 		FreeListingCode:              freeListingCode,
+		LineupAcceptKey:              os.Getenv("LINEUP_ACCEPT_KEY"),
 		ResendAPIKey:                 resendAPIKey,
 		EmailFrom:                    emailFrom,
 		BaseURL:                      baseURL,
