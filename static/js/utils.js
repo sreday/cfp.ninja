@@ -77,7 +77,10 @@ export function formatDateForInput(dateString) {
 // Format date for HTML datetime-local input (YYYY-MM-DDTHH:MM)
 export function formatDateTimeForInput(dateString) {
     if (!dateString) return '';
-    return new Date(dateString).toISOString().slice(0, 16);
+    // Shown in the organiser's own time, because the forms read it back that
+    // way: UTC here moved the CFP's closing time a little on every save.
+    const d = new Date(dateString);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
 export function formatDateRange(start, end) {
@@ -105,24 +108,20 @@ export function formatDateRange(start, end) {
     return `${startStr} - ${formatDate(end)}`;
 }
 
-// In-person event dates are entered via <input type="date"> and stored as
-// midnight UTC. Rendering them in the viewer's local timezone shifts the
-// displayed date by a day for viewers across the date line — bad if someone
-// books travel based on the wrong day. For in-person events, pin to UTC so
-// the date matches what the organizer entered. Online events keep
-// browser-local behavior since they have no fixed venue timezone.
-export function formatEventDate(dateString, isOnline) {
-    if (isOnline) return formatDate(dateString);
+// Event dates are entered via <input type="date"> (or synced from the sites)
+// and stored as midnight UTC, online events too. Rendering them in the
+// viewer's local timezone shows the day before anywhere in the Americas, so
+// they are pinned to UTC: everyone sees the date the organizer entered.
+export function formatEventDate(dateString) {
     return formatDate(dateString, { timeZone: 'UTC' });
 }
 
-export function formatEventDateRange(start, end, isOnline) {
-    if (isOnline) return formatDateRange(start, end);
+export function formatEventDateRange(start, end) {
     if (!start) return '';
     const startDate = new Date(start);
     const endDate = end ? new Date(end) : null;
 
-    const startStr = formatEventDate(start, false);
+    const startStr = formatEventDate(start);
 
     if (!endDate) return startStr;
 
@@ -137,7 +136,7 @@ export function formatEventDateRange(start, end, isOnline) {
         return `${startDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })} - ${endDate.getUTCDate()}, ${endDate.getUTCFullYear()}`;
     }
 
-    return `${startStr} - ${formatEventDate(end, false)}`;
+    return `${startStr} - ${formatEventDate(end)}`;
 }
 
 export function timeUntil(dateString) {
@@ -196,7 +195,7 @@ export function getCfpStatus(event) {
 
     // Status is 'open' but dates don't match
     if (now < start) {
-        return { status: 'upcoming', label: `Opens ${formatDate(cfpStart)}`, class: 'cfp-soon' };
+        return { status: 'upcoming', label: `Opens ${formatDate(cfpStart, { timeZone: 'UTC' })}`, class: 'cfp-soon' };
     }
     if (now > end) {
         return { status: 'closed', label: 'CFP Closed', class: 'cfp-closed' };
@@ -296,12 +295,12 @@ export const PROPOSAL_STATUSES = [
 
 // Calendar helpers
 
-export function formatDateForICS(dateString, isOnline) {
+export function formatDateForICS(dateString) {
     if (!dateString) return '';
     const d = new Date(dateString);
-    const y = isOnline ? d.getFullYear() : d.getUTCFullYear();
-    const m = String((isOnline ? d.getMonth() : d.getUTCMonth()) + 1).padStart(2, '0');
-    const day = String(isOnline ? d.getDate() : d.getUTCDate()).padStart(2, '0');
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(d.getUTCDate()).padStart(2, '0');
     return `${y}${m}${day}`;
 }
 
@@ -337,19 +336,14 @@ function escapeICSText(str) {
 }
 
 export function generateICSContent(event) {
-    const isOnline = !!event.is_online;
-    const startDate = formatDateForICS(event.start_date, isOnline);
+    const startDate = formatDateForICS(event.start_date);
     if (!startDate) return '';
 
     // End date: day after end_date (or day after start_date) for all-day event exclusivity
     const endSource = event.end_date || event.start_date;
     const endD = new Date(endSource);
-    if (isOnline) {
-        endD.setDate(endD.getDate() + 1);
-    } else {
-        endD.setUTCDate(endD.getUTCDate() + 1);
-    }
-    const endDate = formatDateForICS(endD.toISOString(), isOnline);
+    endD.setUTCDate(endD.getUTCDate() + 1);
+    const endDate = formatDateForICS(endD.toISOString());
 
     const location = event.location
         ? (event.country ? `${event.location}, ${event.country}` : event.location)
@@ -391,18 +385,13 @@ export function generateICSContent(event) {
 }
 
 export function generateGoogleCalendarURL(event) {
-    const isOnline = !!event.is_online;
-    const startDate = formatDateForICS(event.start_date, isOnline);
+    const startDate = formatDateForICS(event.start_date);
     if (!startDate) return '';
 
     const endSource = event.end_date || event.start_date;
     const endD = new Date(endSource);
-    if (isOnline) {
-        endD.setDate(endD.getDate() + 1);
-    } else {
-        endD.setUTCDate(endD.getUTCDate() + 1);
-    }
-    const endDate = formatDateForICS(endD.toISOString(), isOnline);
+    endD.setUTCDate(endD.getUTCDate() + 1);
+    const endDate = formatDateForICS(endD.toISOString());
 
     const location = event.location
         ? (event.country ? `${event.location}, ${event.country}` : event.location)

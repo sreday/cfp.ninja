@@ -228,12 +228,12 @@ function renderCfpInfo(event, cfpStatus, isLoggedIn, cfpStart, cfpEnd) {
 
             <div class="mb-3">
                 <div class="text-muted small">Opens</div>
-                <div>${escapeHtml(formatDate(cfpStart))}</div>
+                <div>${escapeHtml(formatDate(cfpStart, { timeZone: 'UTC' }))}</div>
             </div>
 
             <div class="mb-3">
                 <div class="text-muted small">Closes</div>
-                <div>${escapeHtml(formatDate(cfpEnd))}</div>
+                <div>${escapeHtml(formatDate(cfpEnd, { timeZone: 'UTC' }))}</div>
             </div>
 
             ${isOpen ? `
@@ -252,7 +252,7 @@ function renderCfpInfo(event, cfpStatus, isLoggedIn, cfpStart, cfpEnd) {
                 </button>
             ` : cfpStatus.status === 'upcoming' ? `
                 <button class="btn btn-secondary w-100" disabled>
-                    Opens ${escapeHtml(formatDate(cfpStart))}
+                    Opens ${escapeHtml(formatDate(cfpStart, { timeZone: 'UTC' }))}
                 </button>
             ` : `
                 <button class="btn btn-secondary w-100" disabled>

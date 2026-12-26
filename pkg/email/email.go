@@ -21,6 +21,8 @@ type Message struct {
 	Headers map[string]string
 	// Attachments: small files sent with the mail (the speakers' photos).
 	Attachments []Attachment
+	// IdempotencyKey, when set, makes a repeat within a day the same email.
+	IdempotencyKey string
 }
 
 // Attachment is one file attached to a Message.
@@ -68,7 +70,12 @@ func (s *ResendSender) Send(ctx context.Context, msg *Message) error {
 		params.Attachments = append(params.Attachments, &resend.Attachment{Filename: a.Filename, Content: a.Content})
 	}
 
-	_, err := s.client.Emails.SendWithContext(ctx, params)
+	var err error
+	if msg.IdempotencyKey != "" {
+		_, err = s.client.Emails.SendWithOptions(ctx, params, &resend.SendEmailOptions{IdempotencyKey: msg.IdempotencyKey})
+	} else {
+		_, err = s.client.Emails.SendWithContext(ctx, params)
+	}
 	if err != nil {
 		return fmt.Errorf("resend: %w", err)
 	}

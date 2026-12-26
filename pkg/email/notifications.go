@@ -23,6 +23,7 @@ type NotifyConfig struct {
 	From    string
 	BaseURL string
 	Logger  *slog.Logger
+	IdempotencyKey string // optional, for a status email that may be tried again
 }
 
 // proposalStatusData is the template data for proposal status emails.
@@ -170,6 +171,8 @@ func SendProposalStatusNotification(ncfg *NotifyConfig, proposal *models.Proposa
 		Subject: subject,
 		HTML:    html,
 		Text:    text,
+
+		IdempotencyKey: ncfg.IdempotencyKey,
 	}
 
 	if err := ncfg.Sender.Send(context.Background(), msg); err != nil {

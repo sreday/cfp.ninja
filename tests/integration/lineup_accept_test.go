@@ -1,14 +1,31 @@
 package integration
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
 
+	"github.com/sreday/cfp.ninja/pkg/email"
 	"github.com/sreday/cfp.ninja/pkg/models"
 )
 
 // Snort's key accepts exactly the ids sent, of one Conf42 event, once.
+// lineupMail is a mail service that notes each try, and can refuse.
+type lineupMail struct {
+	fail bool
+	keys []string
+}
+
+func (m *lineupMail) Send(_ context.Context, msg *email.Message) error {
+	m.keys = append(m.keys, msg.IdempotencyKey)
+	if m.fail {
+		return errors.New("rate limit")
+	}
+	return nil
+}
+
 func TestLineupAccept(t *testing.T) {
 	db := testConfig.DB
 	key := strings.Repeat("k", 40)
@@ -50,7 +67,21 @@ func TestLineupAccept(t *testing.T) {
 		t.Fatalf("unknown event: %d", resp.StatusCode)
 	}
 
-	var a struct{ Accepted, Already, Refused []uint }
+	var a struct{ Accepted, Already, Refused, Failed []uint }
+
+	// The mail service refuses: the proposal stays as it was, for the next try.
+	mail := &lineupMail{fail: true}
+	oldSender := testConfig.EmailSender
+	testConfig.EmailSender = mail
+	defer func() { testConfig.EmailSender = oldSender }()
+	resp = doPost("/api/v0/lineup/accept", body("testville2027", ticked.ID), key)
+	assertStatus(t, resp, http.StatusOK)
+	parseJSON(resp, &a)
+	if len(a.Failed) != 1 || len(a.Accepted) != 0 || status(ticked.ID) != models.ProposalStatusSubmitted {
+		t.Fatalf("an email that was not sent: %+v, %s", a, status(ticked.ID))
+	}
+	a.Failed, mail.fail = nil, false
+
 	resp = doPost("/api/v0/lineup/accept", body("testville2027", ticked.ID, rejected.ID, 99999999), key)
 	assertStatus(t, resp, http.StatusOK)
 	parseJSON(resp, &a)
@@ -65,5 +96,9 @@ func TestLineupAccept(t *testing.T) {
 	parseJSON(resp, &a)
 	if len(a.Accepted) != 0 || len(a.Already) != 1 {
 		t.Fatalf("second time: %+v", a)
+	}
+	// Two tries of one email (the refused one, the good one), the same key.
+	if len(mail.keys) != 2 || mail.keys[0] == "" || mail.keys[0] != mail.keys[1] {
+		t.Fatalf("emails: %v", mail.keys)
 	}
 }
